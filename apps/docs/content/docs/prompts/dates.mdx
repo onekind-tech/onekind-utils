@@ -44,12 +44,4 @@ await ask('Book a table for {day}', {
 });
 ```
 
-## Setting a Default
-
-```ts twoslash
-import { ask, dateRange } from '@onekind/prompts';
-
-await ask('Show visits from {period}', {
-  period: dateRange({ default: { from: '2026-12-01', to: '2026-12-25' } }),
-});
-```
+The [default](/docs/prompts/questions#defaults) of a range has the same shape as its answer: `{ from: '2026-12-01', to: '2026-12-25' }`.

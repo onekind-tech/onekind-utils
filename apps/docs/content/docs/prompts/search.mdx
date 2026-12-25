@@ -78,7 +78,3 @@ await ask('Deploy {repo} from {branch}', {
 ## Handling Failures
 
 When `find` throws, people see the message of the error and can retry with `ctrl+r`. Throw one that helps them, such as `npm answered with 503`.
-
-## Values From Flags
-
-A value from a [flag](/docs/prompts/flags) is used without a lookup. Add `validate` if a wrong one would do harm. Values from [agents](/docs/prompts/agents) are always looked up.

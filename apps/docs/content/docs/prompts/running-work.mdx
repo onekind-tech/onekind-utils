@@ -79,8 +79,6 @@ await ask('Publish {name}', { name: text() }).run(({ name }) => publish(name), {
 });
 ```
 
-Anything else, like next steps, is a `console.log` after the `await`.
-
 ## Handling Failures
 
 When your function throws, the sentence stays, with the message of the error and the latest log lines. The first try fails in this demo:
