@@ -1,6 +1,6 @@
 // Dates as people write them. Days are whole numbers since 1970, so there are no time zones to get wrong.
 import type { Spec } from './fields.ts';
-import type { Item } from './state.ts';
+import type { Item } from './kinds.ts';
 
 const DAY = 86_400_000;
 const WEEKDAYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
@@ -151,14 +151,14 @@ function readRanges(text: string, now: number): Range[] {
   return found.filter((r) => !seen.has(`${r.from}/${r.to}`) && seen.add(`${r.from}/${r.to}`));
 }
 
-export const isDate = (f: Spec) => f.kind === 'date' || f.kind === 'range';
+export const isDate = (f: Spec) => f.kind === 'date' || f.kind === 'dateRange';
 
 /** What a date field offers for some typed text. With none: the days around `current`, or ready-made ranges. */
 export function suggest(f: Spec, text: string, current?: string): Item[] {
   const { now, min = -Infinity, max = Infinity } = f.days!;
   const q = text.trim();
   const outside = (from: number, to: number) => (from < min ? `the first is ${nameOf(min)}` : to > max ? `the last is ${nameOf(max)}` : '');
-  if (f.kind === 'range') {
+  if (f.kind === 'dateRange') {
     const list = q ? readRanges(q, now) : presets(now);
     if (!q && current) {
       const [from, to] = current.split('/').map((x) => fromISO(x)!) as [number, number];
@@ -180,7 +180,7 @@ export function suggest(f: Spec, text: string, current?: string): Item[] {
 
 /** Where the slot starts when nothing is typed: on today, or as near as the limits allow. */
 export function restingAt(f: Spec, items: Item[]): number {
-  if (f.kind === 'range') return items.findIndex((i) => !i.disabled);
+  if (f.kind === 'dateRange') return items.findIndex((i) => !i.disabled);
   const { now } = f.days!;
   const first = items.length ? fromISO(String(items[0]!.value))! : 0;
   return Math.max(items.length ? 0 : -1, Math.min(items.length - 1, now - first));

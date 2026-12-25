@@ -6,10 +6,8 @@ import { clean, messageOf } from './chars.ts';
 import { isDate } from './dates.ts';
 import { CancelError, quietContext, type CountContext, type Job, type Outcome } from './job.ts';
 import { createPlayer, fillFrom } from './player.ts';
-import {
-  commit, describe, fieldOf, fill, initial, isLine, isOptional, isText, optionsOf, parse, press, settle, tidy, toItem, valuesOf, wordFor,
-  type Answer, type Given, type Item, type State,
-} from './state.ts';
+import { isOptional, KINDS, isText, optionsOf, parse, tidy, toItem, type Answer, type Item } from './kinds.ts';
+import { commit, describe, fieldOf, fill, initial, isLine, press, settle, valuesOf, wordFor, type Given, type State } from './state.ts';
 import { duration } from './view.ts';
 
 const BACK = '<';
@@ -85,9 +83,8 @@ export function runPlain(job: Job, given: Given[]): Promise<Outcome> {
         return !line && had !== undefined ? had : tidy(f, line);
       }
       if (isDate(f)) {
-        const example = f.kind === 'range' ? 'last 7 days, or 2026-12-01 to 2026-12-25' : 'tomorrow, or 2026-12-25';
         for (;;) {
-          const line = (await question(`${name}, such as ${example}${keep}: `)).trim();
+          const line = (await question(`${name}, such as ${KINDS[f.kind].example}${keep}: `)).trim();
           if (line === BACK) return undefined;
           if (!line && had !== undefined) return had;
           const parsed = parse(f, line, {});

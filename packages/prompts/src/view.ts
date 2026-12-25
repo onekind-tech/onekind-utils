@@ -7,9 +7,8 @@ import { clip, split, widthOf } from './chars.ts';
 import { isDate } from './dates.ts';
 import type { Job } from './job.ts';
 import { luminance, readable, type Rgb, type Style } from './style.ts';
-import {
-  candidates, fieldOf, fill, isDeadEnd, isStale, isText, isTyping, nextField, slot, typed, wordFor, type State,
-} from './state.ts';
+import { isText, isTyping, KINDS } from './kinds.ts';
+import { candidates, fieldOf, fill, isDeadEnd, isStale, nextField, slot, typed, wordFor, type State } from './state.ts';
 
 /** What the driver knows and the state does not: time, progress and the ending. Times are in ms. */
 export type Scene = {
@@ -429,7 +428,7 @@ export function createView(style: Style) {
     let keys: string[];
     if (isText(f)) {
       if (f.hint) below[0] = say('', f.hint);
-      keys = [f.empty !== undefined && !typed(s) ? 'enter skip' : enter, ...(f.kind === 'number' ? [`${symbols.move} change`] : []), ...goBack];
+      keys = [f.empty !== undefined && !typed(s) ? 'enter skip' : enter, ...(KINDS[f.kind].nudge ? [`${symbols.move} change`] : []), ...goBack];
     } else if (f.kind === 'confirm') {
       keys = [enter, 'y yes', 'n no', ...goBack];
     } else if (!isTyping(f)) {
@@ -438,8 +437,7 @@ export function createView(style: Style) {
       if (s.error) below[0] = say('! ', s.error);
       else if (isDeadEnd(s) && !wheel.length) {
         const have = s.picks.some((p) => p.label.toLowerCase() === typed(s).toLowerCase());
-        below[0] = say('', have ? 'already in the sentence' : f.kind === 'date' ? 'try 3 mar, next fri or 2027-03-03'
-          : f.kind === 'range' ? 'try last 14 days, or 3 mar to 9 mar' : 'nothing matches');
+        below[0] = say('', have ? 'already in the sentence' : KINDS[f.kind].tip ?? 'nothing matches');
       }
       if (s.slow) note = `${' '.repeat(x)}${spinner(scene.now)} ${faint('searching')}`;
       // With nothing after the slot, its hint sits in the same column as the others.

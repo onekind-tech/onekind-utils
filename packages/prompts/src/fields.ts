@@ -13,7 +13,7 @@ export type Find<O> = (query: string, context: { signal: AbortSignal; answers: A
 
 export type Spec = {
   key: string;
-  kind: 'text' | 'number' | 'password' | 'select' | 'search' | 'confirm' | 'date' | 'range';
+  kind: 'text' | 'number' | 'password' | 'select' | 'search' | 'confirm' | 'date' | 'dateRange';
   multiple?: boolean | undefined;
   options?: readonly OptionInput[] | ((answers: Answers) => readonly OptionInput[]) | undefined;
   find?: Find<OptionInput> | undefined;
@@ -172,5 +172,5 @@ export function date<const E extends Empty = undefined>(options: DateOptions<str
 
 /** A span of days, for filters: `the last 7 days`, `this month`, `3 to 12 dec`. */
 export function dateRange<const E extends Empty = undefined>(options: DateOptions<DateRange, E> = {}): Field<Maybe<DateRange, E>> {
-  return field({ ...options, kind: 'range', days: limits(options) });
+  return field({ ...options, kind: 'dateRange', days: limits(options) });
 }

@@ -8,8 +8,8 @@ export const docsRoute = '/docs';
 
 const getImageUrl = createGetUrl('/og/docs');
 
-export function getPageImageUrl(page: { slugs: string[]; locale?: string }) {
+export function getPageImageUrl(page: { slugs: string[] }) {
   const segments = [...page.slugs, 'image.png'];
 
-  return { segments, url: getImageUrl(segments, page.locale) };
+  return { segments, url: getImageUrl(segments) };
 }

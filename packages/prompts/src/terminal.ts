@@ -5,9 +5,8 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { stripVTControlCharacters } from 'node:util';
 import { clean, linesOf, messageOf, widthOf } from './chars.ts';
 import { CancelError, type CountContext, type Job, type Outcome } from './job.ts';
-import {
-  fieldOf, initial, isLine, press, receive, settle, toItem, typed, valuesOf, wanted, type Given, type Item, type Key, type State,
-} from './state.ts';
+import { toItem, type Item } from './kinds.ts';
+import { fieldOf, initial, isLine, press, receive, settle, typed, valuesOf, wanted, type Given, type Key, type State } from './state.ts';
 import { createPlayer, fillFrom } from './player.ts';
 import type { Style } from './style.ts';
 import { animate, createPaint, createScene, createView, FOLD, startWork, type View } from './view.ts';

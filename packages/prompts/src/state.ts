@@ -1,7 +1,8 @@
 // What the wizard knows and how keys change it. No I/O in this file: both drivers build on it.
-import { clean, messageOf, split } from './chars.ts';
+import { clean, split } from './chars.ts';
 import { isDate, restingAt, suggest } from './dates.ts';
-import { span, type Answers, type Option, type Spec, type Value } from './fields.ts';
+import type { Answers, Option, Spec, Value } from './fields.ts';
+import { check, isText, isTyping, KINDS, optionsOf, parse, tidy, toItem, valueOf, type Answer, type Item } from './kinds.ts';
 
 /** `texts[i]` comes before `fields[i]`; the last text closes the sentence. */
 export type Flow = { texts: string[]; fields: Spec[]; review: boolean; list?: List | undefined };
@@ -15,8 +16,6 @@ export type List = {
   current?: { key: string; label: string } | undefined;
 };
 
-export type Item = { value: Value; label: string; hint: string; disabled: boolean; pending?: boolean };
-export type Answer = string | Item[];
 export type Key = { name: string; text?: string };
 
 /** A value known before the first question, from an author's default or a flag. */
@@ -64,104 +63,13 @@ const blank: Editing = {
   error: undefined, slow: false, queue: [], checking: undefined, problem: undefined,
 };
 
-// ── fields ───────────────────────────────────────────────────────────────────
-export const isText = (f: Spec) => f.kind === 'text' || f.kind === 'number' || f.kind === 'password';
-/** Fields with something to type: everything except a plain single choice. */
-export const isTyping = (f: Spec) => isText(f) || f.kind === 'search' || isDate(f) || !!f.multiple;
-
-/** Fields that `empty` lets people skip. */
-export const isOptional = (f: Spec) => f.empty !== undefined && (isText(f) || isDate(f));
-
-// With an exponent, because that is how JavaScript writes numbers such as 1e-7.
-const isNumeric = (text: string) => /^[+-]?(\d+\.?\d*|\.\d+)(e[+-]?\d+)?$/i.test(text);
-/** Typed text as an answer: `007` is 7, and only a password keeps its spaces. */
-export function tidy(f: Spec, text: string): string {
-  if (f.kind === 'password') return text;
-  const word = text.trim();
-  return f.kind === 'number' && isNumeric(word) ? String(Number(word)) : word;
-}
-function misfit(bounds: NonNullable<Spec['bounds']>, text: string): string | undefined {
-  const { min = -Infinity, max = Infinity, step } = bounds;
-  const n = Number(text);
-  if (!isNumeric(text)) return 'use a number';
-  if (Number.isInteger(step) && !Number.isSafeInteger(n)) return 'use a whole number';
-  return n < min || n > max ? `use ${span(bounds)}` : undefined;
-}
-
-export function toItem(option: Value | Option): Item {
-  const o: Option = typeof option === 'object' ? option : { value: option };
-  return { value: o.value, label: clean(o.label ?? String(o.value)), hint: clean(o.hint ?? ''), disabled: !!o.disabled };
-}
-
-/** The option that a value from outside means: the same one, or else its value or label in any case. */
-export function matching(options: Item[], value: unknown): Item | undefined {
-  const loose = String(value).toLowerCase();
-  return options.find((o) => o.value === value)
-    ?? options.find((o) => String(o.value).toLowerCase() === loose || o.label.toLowerCase() === loose);
-}
-
-export function optionsOf(f: Spec, answers: Answers): Item[] {
-  if (isDate(f)) return suggest(f, '');
-  return (typeof f.options === 'function' ? f.options(answers) : f.options ?? []).map(toItem);
-}
-
-/** The value an author receives. */
-export function valueOf(f: Spec, answer: Answer): unknown {
-  if (typeof answer === 'string') return f.kind === 'text' || f.kind === 'password' ? answer : answer ? Number(answer) : undefined;
-  if (f.kind === 'range') {
-    const [from, to] = String(answer[0]!.value).split('/');
-    return { from, to };
-  }
-  return f.multiple ? answer.map((i) => i.value) : answer[0]!.value;
-}
-
+// ── answers ──────────────────────────────────────────────────────────────────
 export function valuesOf(s: Pick<State, 'flow' | 'answers'>): Answers {
   const out: Answers = {};
   s.flow.fields.forEach((f, i) => {
     if (s.answers[i] !== undefined) out[f.key] = valueOf(f, s.answers[i]!);
   });
   return out;
-}
-
-/** Turn a value from code, a flag or JSON into an answer, or say why it cannot be one. */
-export function parse(f: Spec, value: unknown, answers: Answers): { answer: Answer } | { problem: string } {
-  if (isOptional(f) && (value === null || value === '')) return { answer: '' };
-  if (f.kind === 'number') return typeof value === 'number' || typeof value === 'string' ? { answer: tidy(f, String(value)) } : { problem: 'needs a number' };
-  if (isText(f)) return typeof value === 'string' ? { answer: tidy(f, value) } : { problem: 'needs text' };
-  if (isDate(f)) {
-    const { from, to } = (typeof value === 'object' && value ? value : {}) as { from?: unknown; to?: unknown };
-    const text = from && to ? `${from}..${to}` : String(value);
-    const item = text.trim() ? suggest(f, text)[0] : undefined;
-    if (!item) return { problem: `“${clean(text)}” is not a ${f.kind === 'range' ? 'range of dates' : 'date'}` };
-    return item.disabled ? { problem: `${item.label} is not available` } : { answer: [item] };
-  }
-  const values = f.multiple ? (Array.isArray(value) ? value : [value]) : [value];
-  if (f.kind === 'search') {
-    const bad = values.some((v) => typeof v === 'object' || v === undefined);
-    return bad ? { problem: 'needs a value' } : { answer: values.map((v) => toItem(v as Value)) };
-  }
-  const options = optionsOf(f, answers);
-  const answer: Item[] = [];
-  for (const v of values) {
-    const item = matching(options, v);
-    if (!item) return { problem: `“${clean(String(v))}” is not one of ${options.filter((o) => !o.disabled).map((o) => o.label).join(', ')}` };
-    if (item.disabled) return { problem: `${item.label} is not available` };
-    if (!answer.includes(item)) answer.push(item);
-  }
-  return { answer };
-}
-
-/** Why an answer is not acceptable, if it is not. A promise when the author's validation is asynchronous. */
-export function check(f: Spec, answer: Answer, answers: Answers): string | undefined | Promise<string | undefined> {
-  if (answer === '' && f.empty === undefined) return 'needs an answer';
-  if (answer === '') return undefined;
-  const wrong = f.bounds && misfit(f.bounds, answer as string);
-  if (wrong) return wrong;
-  const verdict = f.validate?.(valueOf(f, answer) as never, answers);
-  if (!verdict) return undefined;
-  if (typeof verdict === 'string') return clean(verdict);
-  // A check that itself fails, such as a lost connection, is a reason to try again and not a crash.
-  return Promise.resolve(verdict).then((v) => (v ? clean(v) : undefined), (e) => `could not check this: ${messageOf(e)}`);
 }
 
 export function join(words: string[], whole = false): string {
@@ -395,16 +303,6 @@ function add(s: State): State {
   return { ...retype(s, '', ''), picks: [...s.picks, item], at: -1, problem: undefined };
 }
 
-/** Up and down on a number. From nothing, they start at the allowed number nearest to 0. */
-function nudge(s: State, by: 1 | -1): State {
-  const { min = -Infinity, max = Infinity, step } = fieldOf(s).bounds!;
-  const text = typed(s).trim();
-  if (text && !isNumeric(text)) return s;
-  // Rounded, because 0.1 + 0.2 is not quite 0.3.
-  const n = text ? Number((Number(text) + by * step).toPrecision(15)) : 0;
-  return retype(s, String(Math.max(min, Math.min(max, n))), '');
-}
-
 function move(s: State, by: 1 | -1): State {
   const list = candidates(s);
   let to = s.at + by;
@@ -453,9 +351,11 @@ export function press(s: State, key: Key): State {
   const first = split(s.after)[0]?.g ?? '';
   switch (key.name) {
     case 'up':
-    case 'down':
-      if (f.kind === 'number') return nudge(s, key.name === 'up' ? 1 : -1);
+    case 'down': {
+      const { nudge } = KINDS[f.kind];
+      if (nudge) return retype(s, nudge(f, typed(s), key.name === 'up' ? 1 : -1), '');
       return isText(f) ? s : move(s, key.name === 'up' ? -1 : 1);
+    }
     case 'space':
       return add(s);
     case 'return':

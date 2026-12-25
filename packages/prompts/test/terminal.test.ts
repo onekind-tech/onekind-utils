@@ -299,6 +299,12 @@ test('numbers', async () => {
   assert.match(t.screen(), /GOT {"port":80,"ratio":0.5}/);
 });
 
+test('the text cursor moves both ways', async () => {
+  t = await start('one');
+  await t.type('ac', KEY.left, 'b', KEY.right, 'd');
+  assert.match(t.screen(), /▐abcd▌/);
+});
+
 test('optional answers', async () => {
   t = await start('optional');
   assert.match(t.screen(), /Export ▐all▌/);

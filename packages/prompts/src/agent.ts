@@ -3,12 +3,13 @@ import { writeSync } from 'node:fs';
 import { basename, relative } from 'node:path';
 import { parseArgs } from 'node:util';
 import { clean, messageOf } from './chars.ts';
-import { isDate, toISO } from './dates.ts';
+import { toISO } from './dates.ts';
 import type { Answers, Spec, Value } from './fields.ts';
 import { flagName } from './flags.ts';
 import { quietContext, type Job, type Outcome, type WorkContext } from './job.ts';
 import { createPlayer } from './player.ts';
-import { check, describe, initial, isOptional, matching, optionsOf, parse, toItem, valuesOf, type Answer, type Given, type Item, type State } from './state.ts';
+import { check, isOptional, KINDS, matching, optionsOf, parse, toItem, type Answer, type Item } from './kinds.ts';
+import { describe, initial, valuesOf, type Given, type State } from './state.ts';
 
 export type AgentOptions = {
   /** How a person runs this program, such as `npx my-cli`. Guessed from `process.argv` if not set. */
@@ -140,12 +141,12 @@ function describeField(f: Spec, answers: Answers, label?: string, found?: Found)
   const { min, max } = f.days ?? {};
   return {
     key: f.key,
-    type: f.kind === 'range' ? 'dateRange' : f.kind,
+    type: f.kind,
     ...(label !== undefined && label !== f.key && { label }),
     ...(f.multiple && { multiple: true }),
     ...(f.hint && { hint: clean(f.hint) }),
     ...(isOptional(f) && { optional: true }),
-    ...(isDate(f) && { format: f.kind === 'range' ? { from: 'YYYY-MM-DD', to: 'YYYY-MM-DD' } : 'YYYY-MM-DD' }),
+    format: KINDS[f.kind].format,
     ...f.bounds,
     ...(min !== undefined && { min: toISO(min) }),
     ...(max !== undefined && { max: toISO(max) }),

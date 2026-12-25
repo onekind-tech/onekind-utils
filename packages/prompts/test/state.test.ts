@@ -139,7 +139,7 @@ test('without a terminal: questions explain in one line, tasks print plainly to 
 
 // Friday 25 December 2026
 const now = fromISO('2026-12-25')!;
-const read = (kind: 'date' | 'range', words: string) => suggest({ key: 'x', kind, days: { now } } as Spec, words).map((i) => i.value);
+const read = (kind: 'date' | 'dateRange', words: string) => suggest({ key: 'x', kind, days: { now } } as Spec, words).map((i) => i.value);
 
 test('dates as people write them', () => {
   const cases: [string, ...string[]][] = [
@@ -152,13 +152,13 @@ test('dates as people write them', () => {
 });
 
 test('ranges as people write them', () => {
-  assert.equal(read('range', 'last 14 days')[0], '2026-12-12/2026-12-25');
-  assert.equal(read('range', 'next 7 days')[0], '2026-12-26/2027-01-01');
-  assert.equal(read('range', 'this week')[0], '2026-12-21/2026-12-27');
-  assert.equal(read('range', 'last month')[0], '2026-11-01/2026-11-30');
-  assert.equal(read('range', 'since 1 dec')[0], '2026-12-01/2026-12-25');
-  assert.equal(read('range', '3 to 12 dec')[0], '2026-12-03/2026-12-12');
-  assert.equal(read('range', '28 dec to 3 jan')[0], '2026-12-28/2027-01-03');
-  assert.equal(read('range', '2026-12-01..2026-12-25')[0], '2026-12-01/2026-12-25');
-  assert.deepEqual(read('range', 'whenever'), []);
+  assert.equal(read('dateRange', 'last 14 days')[0], '2026-12-12/2026-12-25');
+  assert.equal(read('dateRange', 'next 7 days')[0], '2026-12-26/2027-01-01');
+  assert.equal(read('dateRange', 'this week')[0], '2026-12-21/2026-12-27');
+  assert.equal(read('dateRange', 'last month')[0], '2026-11-01/2026-11-30');
+  assert.equal(read('dateRange', 'since 1 dec')[0], '2026-12-01/2026-12-25');
+  assert.equal(read('dateRange', '3 to 12 dec')[0], '2026-12-03/2026-12-12');
+  assert.equal(read('dateRange', '28 dec to 3 jan')[0], '2026-12-28/2027-01-03');
+  assert.equal(read('dateRange', '2026-12-01..2026-12-25')[0], '2026-12-01/2026-12-25');
+  assert.deepEqual(read('dateRange', 'whenever'), []);
 });

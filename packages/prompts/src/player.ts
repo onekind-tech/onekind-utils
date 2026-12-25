@@ -10,7 +10,8 @@ import {
 } from './fields.ts';
 import { flagName } from './flags.ts';
 import type { WorkContext } from './job.ts';
-import { check, initial, open, parse, refit, valueOf, valuesOf, type Answer, type Given, type List, type State } from './state.ts';
+import { check, parse, valueOf, type Answer } from './kinds.ts';
+import { initial, open, refit, valuesOf, type Given, type List, type State } from './state.ts';
 
 type Label = {
   /** What the row is called. The key by default. */

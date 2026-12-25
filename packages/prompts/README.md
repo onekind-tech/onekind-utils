@@ -10,7 +10,7 @@ Other libraries ask a list of questions. This one builds a sentence: each answer
 - **The sentence is the progress bar.** It fills with colour while your work runs.
 - **Flags work without setup.** `--lang ts` fills in that word.
 - **AI agents can drive it too.** The same definition answers in JSON, see [Agents](#agents).
-- **Light.** No runtime dependencies, under 24 KB gzipped, and an idle prompt writes nothing.
+- **Light.** No runtime dependencies, under 26 KB gzipped, and an idle prompt writes nothing.
 
 Needs Node 20 or later. ESM only. Not published yet.
 
@@ -415,7 +415,8 @@ createPrompts({ theme: { accent: ['#ffb86c', '#ff5555'], success: '#50fa7b', err
 
 | File | Responsibility |
 |---|---|
-| `src/state.ts` | All behaviour: what each key does, validation, what is still needed. No I/O |
+| `src/kinds.ts` | The rules of each kind of field, in one table: how it is read, checked and changed |
+| `src/state.ts` | What each key does, and what is still needed. No I/O |
 | `src/view.ts` | Turns state into lines of text. No I/O |
 | `src/terminal.ts` | The interactive driver: keys, searches, work, drawing |
 | `src/plain.ts` | The plain driver |
