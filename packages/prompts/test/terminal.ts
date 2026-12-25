@@ -32,6 +32,7 @@ export async function start(fixture: string, { args = [], cols = 80, rows = 24, 
     env: { ...inherited, TERM: 'xterm-256color', COLORTERM: 'truecolor', LANG: 'en_US.UTF-8', LC_ALL: '', LC_CTYPE: '', ...env } as Record<string, string>,
   });
   let raw = '';
+  let killed = false;
   let exitCode: number | undefined;
   child.onData((data) => { raw += data; term.write(data); });
   child.onExit((e) => { exitCode = e.exitCode; });
@@ -55,7 +56,12 @@ export async function start(fixture: string, { args = [], cols = 80, rows = 24, 
     },
     async exit() { await t.until(() => exitCode !== undefined); await sleep(50); return exitCode; },
     async resize(c: number, r = rows) { term.resize(c, r); child.resize(c, r); await sleep(200); },
-    kill() { if (exitCode === undefined) child.kill(process.platform === 'win32' ? undefined : 'SIGKILL'); },
+    // Only once: on Windows a second time frees the same handle again, which crashes the test process.
+    kill() {
+      if (killed || exitCode !== undefined) return;
+      killed = true;
+      child.kill(process.platform === 'win32' ? undefined : 'SIGKILL');
+    },
   };
   if (until) await t.until(until);
   return t;
