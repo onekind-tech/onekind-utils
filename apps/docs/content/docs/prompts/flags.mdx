@@ -1,0 +1,56 @@
+---
+title: Command-Line Flags
+description: Let people answer from the command line.
+---
+
+Every field is also a flag with its name. There is nothing to set up:
+
+```bash
+my-cli --lang javascript --packages hono,zod --no-git
+```
+
+The answers are filled in, and only the missing ones are asked. People still confirm the finished sentence before it runs. To run without anyone at the keyboard, see [Scripts and CI](/docs/prompts/agents#scripts-and-ci).
+
+| Field | Flag |
+| --- | --- |
+| `lang: ['ts', 'js']` | `--lang ts`, by value or label, in any case |
+| `packages: search(find, { multiple: true })` | `--packages hono,zod`, or the flag repeated |
+| `git: confirm('with git', 'without git')` | `--git` or `--no-git` |
+| `appName: text()` | `--app-name my-app` |
+| `port: number()` | `--port 3000`, or `--port=-1` below zero |
+| `due: date()` | `--due 2026-12-25` or `--due tomorrow` |
+| `period: dateRange()` | `--period 2026-12-01..2026-12-25` |
+
+- A flag wins over a `default`.
+- If the value isn't valid, the question is asked with the reason.
+- Passwords are not read from flags. Use [`env`](/docs/prompts/questions#passwords) instead.
+
+## Your Own Flags
+
+Flags that don't belong to a field are ignored, so you can parse them yourself:
+
+```ts twoslash
+import { parseArgs } from 'node:util';
+import { ask, text } from '@onekind/prompts';
+
+const { values } = parseArgs({
+  options: { verbose: { type: 'boolean' } },
+  strict: false,
+});
+
+const { name } = await ask('Create {name}', { name: text() });
+if (values.verbose) console.log(`Creating ${name}`);
+```
+
+## Subcommands
+
+Pass the arguments that belong to the prompt, or `false` to ignore them all:
+
+```ts twoslash
+import { ask, text } from '@onekind/prompts';
+
+const [command, ...flags] = process.argv.slice(2);
+
+if (command === 'create') await ask('Create {name}', { name: text() }, { flags });
+if (command === 'remove') await ask('Remove {name}', { name: text() }, { flags: false });
+```

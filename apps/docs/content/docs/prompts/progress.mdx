@@ -1,0 +1,75 @@
+---
+title: Spinners and Progress
+description: Show that work is moving when there is nothing to ask.
+---
+
+Use a spinner when you can't tell how long the work takes. It resolves to what your function returns:
+
+```ts twoslash
+declare function install(options: { signal: AbortSignal }): Promise<number>;
+// ---cut---
+import { spinner } from '@onekind/prompts';
+
+const count = await spinner(
+  'Installing',
+  ({ log, signal }) => {
+    log('fetching packages');
+    return install({ signal });
+  },
+  { done: (n) => `Installed {${n}} packages` },
+);
+```
+
+```text title="Output"
+✓ Installed 12 packages   1.4s
+```
+
+`log` shows a line beside the label while working. Without `done`, the finished line is the label.
+
+## Progress Bars
+
+Pass the number of items as `total`, and call `advance` after each one:
+
+```ts twoslash
+declare const files: string[];
+declare function upload(file: string): Promise<void>;
+// ---cut---
+import { progress } from '@onekind/prompts';
+
+await progress(
+  'Uploading',
+  async ({ advance }) => {
+    for (const file of files) {
+      await upload(file);
+      advance();
+    }
+  },
+  { total: files.length, done: 'Uploaded' },
+);
+```
+
+```text title="Output"
+⠹ Uploading  ━━━━━━━━━━━━━━╸─────────────  52%  25/48  1.2s
+```
+
+When the work isn't made of items, leave out `total` and report a fraction:
+
+```ts twoslash
+declare function download(
+  onProgress: (received: number, size: number) => void,
+): Promise<void>;
+// ---cut---
+import { progress } from '@onekind/prompts';
+
+await progress('Downloading', ({ progress }) =>
+  download((received, size) => progress(received / size)),
+);
+```
+
+## Handling Failures
+
+When your function throws, the line stays with the error and the latest log lines, and the promise rejects with it. There is no retry, so catch the error if your program can go on.
+
+## Pipes and CI
+
+Without a terminal, both print plain lines to stderr. The real output of your program can still be piped from stdout.

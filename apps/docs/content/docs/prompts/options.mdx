@@ -1,0 +1,68 @@
+---
+title: Options
+description: Every option of the functions and fields.
+---
+
+## Prompts
+
+The last argument of `ask` and `flow`, and the argument of `createPrompts`.
+
+<auto-type-table path="./types.ts" name="AskOptions" />
+
+### Agent
+
+<auto-type-table path="./types.ts" name="AgentOptions" />
+
+### Theme
+
+<auto-type-table path="./types.ts" name="ThemeOptions" />
+
+## Work
+
+The second argument of `run`.
+
+<auto-type-table path="./types.ts" name="Run" />
+
+### Context
+
+What the work receives. `advance` is for `progress` with a `total`.
+
+<auto-type-table path="./types.ts" name="CountContext" />
+
+## Flows
+
+`flow` takes the [prompt options](#prompts), and one more.
+
+<auto-type-table path="./types.ts" name="Flow" />
+
+### Steps
+
+<auto-type-table path="./types.ts" name="Step" />
+
+## Spinner and Progress
+
+`spinner` and `progress` take the [prompt options](#prompts) except `flags` and `agent`, and one more. `progress` also takes `total`, the number of items.
+
+<auto-type-table path="./types.ts" name="Task" />
+
+## Fields
+
+### Text
+
+<auto-type-table path="./types.ts" name="TextOptions" />
+
+### Number
+
+<auto-type-table path="./types.ts" name="NumberOptions" />
+
+### Password
+
+<auto-type-table path="./types.ts" name="PasswordOptions" />
+
+### Select and Search
+
+<auto-type-table path="./types.ts" name="SelectOptions" />
+
+### Date and Date Range
+
+<auto-type-table path="./types.ts" name="DateOptions" />

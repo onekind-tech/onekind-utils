@@ -1,0 +1,84 @@
+---
+title: Searching
+description: Look up options while people type.
+---
+
+Use `search` when the list is too long to show, or lives behind an API:
+
+```ts twoslash
+import { ask, search } from '@onekind/prompts';
+
+type Found = { objects: { package: { name: string } }[] };
+
+async function findPackages(
+  query: string,
+  { signal }: { signal: AbortSignal },
+) {
+  if (!query) return ['hono', 'zod', 'drizzle'];
+  const params = new URLSearchParams({ text: query, size: '10' });
+  const response = await fetch(
+    `https://registry.npmjs.org/-/v1/search?${params}`,
+    { signal },
+  );
+  if (!response.ok) throw new Error(`npm answered with ${response.status}`);
+  const { objects } = (await response.json()) as Found;
+  return objects.map((found) => found.package.name);
+}
+
+const { packages } = await ask('Start with {packages}', {
+  packages: search(findPackages, { multiple: true, empty: 'no packages' }),
+});
+```
+
+<LiveDemo name="search" />
+
+- **An empty query asks for suggestions.** Return your most common options for it.
+- **Pass `signal` on.** It stops a lookup once the person has typed something else. Lookups already wait for a pause in typing, so you don't need to debounce.
+- **Leave out `multiple`** to ask for a single result.
+
+## Describing Results
+
+Return objects to show a hint beside each result, or a label that differs from the value:
+
+```ts twoslash
+import { ask, search } from '@onekind/prompts';
+
+const users = [
+  { value: 17, label: 'Ada', hint: 'ada@example.com' },
+  { value: 42, label: 'Grace', hint: 'grace@example.com' },
+];
+
+const { user } = await ask('Assign to {user}', {
+  user: search((query) =>
+    users.filter((u) => u.label.toLowerCase().includes(query.toLowerCase())),
+  ),
+});
+
+user;
+// ^?
+```
+
+## Using Earlier Answers
+
+`find` also gets the answers before it:
+
+```ts twoslash
+declare function listBranches(repo: string, query: string): Promise<string[]>;
+// ---cut---
+import { ask, search } from '@onekind/prompts';
+
+await ask('Deploy {repo} from {branch}', {
+  repo: ['web', 'api'],
+  branch: search((query, { answers }) =>
+    listBranches(String(answers.repo), query),
+  ),
+});
+```
+
+## Handling Failures
+
+When `find` throws, people see the message of the error and can retry with `ctrl+r`. Throw one that helps them, such as `npm answered with 503`.
+
+## Values From Flags
+
+A value from a [flag](/docs/prompts/flags) is used without a lookup. Add `validate` if a wrong one would do harm. Values from [agents](/docs/prompts/agents) are always looked up.

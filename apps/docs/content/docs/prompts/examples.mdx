@@ -1,0 +1,30 @@
+---
+title: Examples
+description: Three prompts to try, copy and change.
+---
+
+Functions such as `createProject` and `readCommits` stand for your own code.
+
+## Creating a Project
+
+Search for packages, then install them:
+
+<include lang="ts">../../../examples/scaffold.ts#prompt</include>
+
+<LiveDemo name="scaffold" />
+
+## Exporting Commits
+
+Pick a [range of days](/docs/prompts/dates) in the Git history, then wait behind a [spinner](/docs/prompts/progress):
+
+<include lang="ts">../../../examples/commits.ts#prompt</include>
+
+<LiveDemo name="commits" />
+
+## Preparing a Release
+
+Run the tests between two questions with a [flow](/docs/prompts/flows):
+
+<include lang="ts">../../../examples/release.ts#prompt</include>
+
+<LiveDemo name="release" />

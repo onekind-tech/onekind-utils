@@ -1,0 +1,96 @@
+---
+title: Running Work
+description: Act on the answers, report progress and choose how it ends.
+---
+
+Attach your work with `run`. It starts once the person confirms the sentence, which then becomes the progress bar:
+
+```ts twoslash
+declare function writeFiles(lang: string): Promise<void>;
+declare function install(options: { signal: AbortSignal }): Promise<number>;
+// ---cut---
+import { ask } from '@onekind/prompts';
+
+const { answers, result } = await ask('Create a {lang} app', {
+  lang: ['TypeScript', 'JavaScript'],
+}).run(
+  async ({ lang }, { log, progress, signal }) => {
+    log(`Writing ${lang} files`);
+    await writeFiles(lang);
+    progress(0.3);
+
+    log('Installing packages');
+    return install({ signal });
+  },
+  { doing: 'Creating', done: 'Created' },
+);
+
+result;
+// ^?
+```
+
+`result` is what your function returns.
+
+## Reporting Progress
+
+| Your function gets | Use it to |
+| --- | --- |
+| `log(message)` | Say what is happening. The latest line shows below the sentence, and `tab` shows the rest |
+| `progress(fraction)` | Fill the sentence with colour, from 0 to 1. Without it, colour keeps moving across |
+| `signal` | Stop your work when the person presses `ctrl+c` |
+
+Log lines are gone once the work succeeds. To keep a line on screen, use `console.log`, which prints above the sentence.
+
+### Output of Other Programs
+
+A child process that writes straight to the terminal breaks the display. Pipe its output into `log` instead:
+
+```ts twoslash
+declare const log: (message: string) => void;
+declare const signal: AbortSignal;
+// ---cut---
+import { spawn } from 'node:child_process';
+
+const child = spawn('pnpm', ['install'], { signal });
+child.stdout.on('data', (data) => log(String(data)));
+child.stderr.on('data', (data) => log(String(data)));
+```
+
+## Choosing the Ending
+
+`doing` replaces the first word of the sentence while working. `done` decides what stays on screen:
+
+| `done` | Prints |
+| --- | --- |
+| `'Created'` | `✓ Created a TypeScript app` |
+| `'Your {lang} app is ready'` | `✓ Your TypeScript app is ready` |
+| `false` | Nothing |
+
+Use a function to include the result. Words in braces are coloured:
+
+```ts twoslash
+declare function publish(name: string): Promise<{ version: string }>;
+// ---cut---
+import { ask, text } from '@onekind/prompts';
+
+await ask('Publish {name}', { name: text() }).run(({ name }) => publish(name), {
+  doing: 'Publishing',
+  done: ({ name }, { version }) => `Published {${name}} {${version}}`,
+});
+```
+
+Anything else, like next steps, is a `console.log` after the `await`.
+
+## Handling Failures
+
+When your function throws, the sentence stays, with the message of the error and the latest log lines. The first try fails in this demo:
+
+<LiveDemo name="retry" />
+
+People can retry, go back and change an answer, or quit.
+
+<Callout type="warn">
+A retry runs your whole function again, so make it safe to repeat. For example, create folders with `{ recursive: true }`.
+</Callout>
+
+To retry only the part that failed, split the work into the steps of a [flow](/docs/prompts/flows#steps).

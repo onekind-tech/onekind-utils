@@ -1,0 +1,49 @@
+---
+title: Keys and Terminals
+description: What each key does, and how prompts behave outside a colour terminal.
+---
+
+## Keys
+
+| Key | Does |
+| --- | --- |
+| `enter` | Take what the sentence shows and move on |
+| `↑` `↓` | Change the word |
+| `space` | With several answers, add the word and keep going |
+| `backspace` | With nothing typed, take the last added word out |
+| `tab` | Show all options, a shortened list in full, or the log |
+| `←` | Go back, when the cursor is at the start |
+| `esc` `shift+tab` | Go back |
+| `y` `n` | Answer yes or no |
+| `ctrl+r` | Retry a failed search |
+| `ctrl+u` `ctrl+w` | Clear the text, or the last word |
+| `ctrl+c` | Quit |
+
+## Cancelling
+
+`ctrl+c` ends your program with exit code 130. To clean up or say something first, set `onCancel`:
+
+```ts twoslash
+import { ask, CancelError, text } from '@onekind/prompts';
+
+try {
+  await ask('Hello {name}', { name: text() }, { onCancel: 'throw' });
+} catch (error) {
+  if (!(error instanceof CancelError)) throw error;
+  console.log('Maybe later');
+}
+```
+
+## Accessibility
+
+Plain mode asks one numbered question at a time and never redraws, which suits screen readers. People turn it on with `ACCESSIBLE=1`, and it is used when `TERM` is `dumb`. To try it yourself:
+
+```bash
+ACCESSIBLE=1 my-cli
+```
+
+`NO_COLOR` turns colours off, and nothing depends on colour alone.
+
+## Without a Terminal
+
+In a pipe or in CI, a question prints a short explanation and exits with code 1 instead of hanging. To run your program there, see [Scripts and CI](/docs/prompts/agents#scripts-and-ci).

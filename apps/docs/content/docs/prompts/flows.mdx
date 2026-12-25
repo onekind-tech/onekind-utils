@@ -1,0 +1,83 @@
+---
+title: Longer Wizards
+description: Ask questions that depend on answers, and do work in between.
+---
+
+A sentence suits two to five answers. Use `flow` for more, or when a question depends on an answer. You write it as ordinary code:
+
+```ts twoslash
+declare function install(lang: string): Promise<number>;
+// ---cut---
+import { flow } from '@onekind/prompts';
+
+const app = await flow(
+  async (f) => {
+    const lang = await f.select('lang', ['ts', 'js'], { label: 'Language' });
+    const strict = lang === 'ts' && (await f.confirm('strict', 'Strict mode?'));
+
+    await f.step('install', () => install(lang), {
+      label: 'Installing',
+      done: (count) => `Installed {${count}} packages`,
+    });
+
+    const name = await f.text('name', 'Project name');
+    return { lang, strict, name };
+  },
+  { done: 'Created {name}' },
+);
+
+app.lang;
+//  ^?
+```
+
+<LiveDemo name="wizard" />
+
+Pick `js` and the second question never comes. Press `←` to go back and change your mind.
+
+`flow` resolves to what your function returns. The answers stay on screen, and `done` adds a line below them. To leave nothing behind, set it to `false`.
+
+## Questions
+
+Each question needs its own key, which is also its [flag](/docs/prompts/flags). The options are those of the [fields](/docs/prompts/questions):
+
+| Call | Asks for |
+| --- | --- |
+| `f.select(key, choices, options?)` | One of a list, or several with `multiple` |
+| `f.search(key, find, options?)` | Results looked up while typing |
+| `f.confirm(key, label?, options?)` | Yes or no |
+| `f.text(key, label?, options?)` | Free text |
+| `f.number(key, label?, options?)` | A number |
+| `f.password(key, label?, options?)` | A secret |
+| `f.date(key, label?, options?)` | One day |
+| `f.dateRange(key, label?, options?)` | A range of days |
+
+For `select` and `search`, the label is an option: `{ label: 'Language' }`.
+
+Await every call before making the next one.
+
+## Going Back
+
+When someone changes an earlier answer, your function runs again from the top. Questions that were already answered return at once, so people only see the new ones.
+
+That means everything outside a step can run more than once:
+
+```ts twoslash
+declare function createFolder(name: string): Promise<void>;
+// ---cut---
+import { flow } from '@onekind/prompts';
+
+await flow(async (f) => {
+  const name = await f.text('name', 'Project name');
+  await createFolder(name); // [!code --]
+  await f.step('folder', () => createFolder(name), { label: 'Creating the folder' }); // [!code ++]
+  await f.confirm('git', 'Use Git?');
+});
+```
+
+## Steps
+
+Put everything with a side effect in `f.step`. It gets the same `log`, `progress` and `signal` as [`run`](/docs/prompts/running-work#reporting-progress).
+
+- **Before it runs,** the person confirms the new answers.
+- **Once it has finished,** it doesn't run again, and the answers before it are locked.
+- **If it fails,** the person can retry that step alone, or change the answers since the last one.

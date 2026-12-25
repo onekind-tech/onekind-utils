@@ -1,0 +1,16 @@
+{
+  "name": "@onekind/prompts-demo",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "create": "tsx src/create.ts",
+    "inputs": "tsx src/inputs.ts",
+    "export": "tsx src/export.ts",
+    "setup": "tsx src/setup.ts",
+    "typecheck": "tsc -p ."
+  },
+  "dependencies": {
+    "@onekind/prompts": "workspace:*"
+  }
+}

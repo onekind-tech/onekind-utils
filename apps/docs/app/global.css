@@ -1,0 +1,148 @@
+@import 'tailwindcss';
+@import 'fumadocs-ui/css/black.css';
+@import 'fumadocs-ui/css/preset.css';
+@import 'fumadocs-twoslash/twoslash.css';
+
+/* The look of onekind.tech: near-black, warm white and one lime accent. Dark only, like the parent site. */
+@theme {
+  --color-ink: #efede6;
+  --color-accent: #cff56a;
+  --font-display: var(--font-bricolage), system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains), ui-monospace, monospace;
+}
+
+.dark {
+  --color-fd-background: #06070a;
+  --color-fd-foreground: #efede6;
+  --color-fd-muted: #0c0e12;
+  --color-fd-muted-foreground: rgb(239 237 230 / 0.66);
+  --color-fd-popover: #0b0d11;
+  --color-fd-popover-foreground: #efede6;
+  --color-fd-card: #0a0c10;
+  --color-fd-card-foreground: #efede6;
+  --color-fd-border: rgb(255 255 255 / 0.1);
+  --color-fd-primary: #cff56a;
+  --color-fd-primary-foreground: #06070a;
+  --color-fd-secondary: #0f1116;
+  --color-fd-secondary-foreground: #efede6;
+  --color-fd-accent: rgb(255 255 255 / 0.06);
+  --color-fd-accent-foreground: #efede6;
+  --color-fd-ring: #cff56a;
+}
+
+html {
+  scrollbar-gutter: stable;
+}
+
+body {
+  font-family: var(--font-display);
+}
+
+/* Code is meant to be copied, so `--` and `===` should look like what they are. */
+code, pre, kbd, .font-mono {
+  font-variant-ligatures: none;
+}
+
+h1, h2, h3 {
+  letter-spacing: -0.03em;
+}
+
+/* The grid and the two lights behind the top of a page. */
+.backdrop {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 620px;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(520px 420px at 46% -60px, rgb(207 245 106 / 0.11), transparent 70%),
+    radial-gradient(520px 460px at 96% 120px, rgb(110 139 255 / 0.1), transparent 70%),
+    linear-gradient(to right, rgb(255 255 255 / 0.03) 1px, transparent 1px) 0 0 / 64px 64px,
+    linear-gradient(to bottom, rgb(255 255 255 / 0.03) 1px, transparent 1px) 0 0 / 64px 64px;
+  mask-image: linear-gradient(#000 35%, transparent);
+}
+
+/* Quiet text, bright headings. */
+.prose {
+  color: rgb(239 237 230 / 0.7);
+}
+.prose :is(h2, h3, h4, strong, th) {
+  color: var(--color-ink);
+}
+.prose h2 {
+  margin-top: 2.2em;
+  font-size: 1.75rem;
+  font-weight: 500;
+}
+.prose > h2:first-child {
+  margin-top: 0.4em;
+}
+.prose h3 {
+  font-size: 1.25rem;
+  font-weight: 500;
+}
+.prose :not(pre) > code:not(.not-prose *) {
+  border: 0;
+  border-radius: 5px;
+  background: rgb(255 255 255 / 0.07);
+  color: var(--color-ink);
+}
+.prose table {
+  border: 0;
+  background: none;
+}
+.prose :is(th, td) {
+  border-inline: 0;
+  background: none;
+  padding-inline-start: 0;
+}
+.prose th {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 400;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgb(239 237 230 / 0.55);
+}
+
+/* Code and its demo are one panel: what you write above, what people see below. */
+.prose figure:has(+ .live-demo) {
+  margin-bottom: 0;
+  border-bottom: 0;
+  border-end-start-radius: 0;
+  border-end-end-radius: 0;
+}
+.prose figure + .live-demo {
+  margin-top: 0;
+  border-start-start-radius: 0;
+  border-start-end-radius: 0;
+}
+
+/* Menus lie over text, which must not shine through. */
+.bg-fd-popover\/60 {
+  background: var(--color-fd-popover);
+}
+
+#nd-sidebar p:not(:is(a, button) p) {
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  font-weight: 400;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: rgb(239 237 230 / 0.5);
+}
+
+::selection {
+  background: rgb(207 245 106 / 0.28);
+}
+
+html > body[data-scroll-locked] {
+  margin-right: 0px !important;
+  --removed-body-scroll-bar-size: 0px !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after {
+    animation: none !important;
+  }
+}

@@ -1,0 +1,88 @@
+---
+title: Quick Start
+description: Ask your first questions and act on the answers.
+---
+
+`@onekind/prompts` asks for everything your command-line program needs in one sentence. Each answer becomes a word in it, and people can change any word before the work starts.
+
+<LiveDemo />
+
+## Installation
+
+```npm
+npm i @onekind/prompts
+```
+
+<Callout type="warn">The package is not on npm yet. Until its first release, use it from its repository.</Callout>
+
+You need Node.js 20 or later, and `"type": "module"` in your `package.json`.
+
+## Your First Prompt
+
+Write the sentence with a name in braces for each answer, then say what fills it:
+
+```ts twoslash title="create.ts"
+import { mkdir, writeFile } from 'node:fs/promises';
+import { ask, text } from '@onekind/prompts';
+
+const { answers } = await ask('Create {name} as a {access} package', {
+  name: text({ hint: 'lowercase letters and dashes' }),
+  access: ['public', 'private'],
+}).run(
+  async ({ name, access }) => {
+    const manifest = { name, private: access === 'private' };
+    await mkdir(name);
+    await writeFile(`${name}/package.json`, JSON.stringify(manifest));
+  },
+  { doing: 'Creating', done: 'Created' },
+);
+
+console.log(`\n  next  cd ${answers.name}\n`);
+```
+
+```bash
+pnpm dlx tsx create.ts
+```
+
+Type a name, pick an access level with the arrow keys, and press `enter` on the finished sentence to run it:
+
+```text title="Output"
+✓ Created my-app as a public package   0.0s
+
+  next  cd my-app
+```
+
+### Skipping the Questions
+
+Every answer is also a flag. This opens on the finished sentence, ready to confirm:
+
+```bash
+pnpm dlx tsx create.ts --name my-app --access private
+```
+
+### Only Asking
+
+Without `run`, await `ask` to get the answers. Their types come from the fields:
+
+```ts twoslash
+import { ask } from '@onekind/prompts';
+
+const answers = await ask('Create a {lang} app, deployed {target}', {
+  lang: ['TypeScript', 'JavaScript'],
+  target: { vercel: 'to Vercel', none: 'nowhere' },
+});
+
+answers.target;
+//      ^?
+```
+
+A word without a field, or a field without a word, is a type error.
+
+## Next Steps
+
+<Cards>
+  <Card href="/docs/prompts/examples" title="Examples">Three prompts to try and copy.</Card>
+  <Card href="/docs/prompts/questions" title="Asking Questions">Text, choices, yes or no, and passwords.</Card>
+  <Card href="/docs/prompts/flows" title="Longer Wizards">Questions that branch, with work in between.</Card>
+  <Card href="/docs/prompts/agents" title="AI Agents">Let agents and scripts use the same program.</Card>
+</Cards>

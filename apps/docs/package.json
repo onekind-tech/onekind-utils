@@ -1,0 +1,36 @@
+{
+  "name": "@onekind/docs",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "playground": "esbuild playground/engine.ts --bundle --minify --format=esm --target=es2022 --alias:node:util=./playground/node-util.ts --define:process.platform='\"linux\"' --outfile=playground/engine.generated.js",
+    "build": "pnpm run playground && next build",
+    "dev": "pnpm run playground && next dev",
+    "start": "next start",
+    "types:check": "pnpm run playground && next typegen && tsc --noEmit"
+  },
+  "dependencies": {
+    "@onekind/prompts": "workspace:*",
+    "fumadocs-core": "17.0.6",
+    "fumadocs-mdx": "16.1.6",
+    "fumadocs-twoslash": "^4.0.8",
+    "fumadocs-typescript": "^6.0.2",
+    "fumadocs-ui": "17.0.6",
+    "lucide-react": "^1.96.0",
+    "next": "16.5.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4.3.5",
+    "@types/mdx": "^2.0.14",
+    "@types/node": "^26.6.11",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "esbuild": "^0.28.2",
+    "postcss": "^8.5.34",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^7.1.2"
+  }
+}

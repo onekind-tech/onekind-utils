@@ -1,0 +1,61 @@
+---
+title: Theming
+description: Set the colours of your program once.
+---
+
+Create the functions with your theme in one file, and import them from there:
+
+```ts twoslash title="prompts.ts"
+import { createPrompts, Theme } from '@onekind/prompts';
+
+export const { ask, flow, spinner, progress } = createPrompts({
+  theme: Theme.Ocean,
+});
+```
+
+Try the themes with the switches at the top right:
+
+<LiveDemo />
+
+| Theme | Colours |
+| --- | --- |
+| `Theme.Sunset` | Peach, pink and violet. The default |
+| `Theme.Ocean` | Teal, blue and indigo |
+| `Theme.Forest` | Lime, green and teal |
+| `Theme.Candy` | Pink, lilac and sky |
+| `Theme.Aurora` | Mint, sky and violet |
+| `Theme.Honey` | Yellow, amber and orange |
+| `Theme.Rose` | Blush, rose and raspberry |
+| `Theme.Grape` | Lavender, violet and indigo |
+| `Theme.Neon` | Lime, aqua and blue |
+| `Theme.Mono` | Grey |
+
+`createPrompts` takes every [prompt option](/docs/prompts/options#prompts), and a single call can still override it.
+
+## Your Own Colours
+
+`accent` takes one to three colours, which run along the sentence from its first word to its last:
+
+```ts twoslash
+import { createPrompts } from '@onekind/prompts';
+
+export const { ask } = createPrompts({
+  theme: {
+    accent: ['#ffb86c', '#ff5555'],
+    success: '#50fa7b',
+    error: '#ff5555',
+  },
+});
+```
+
+You don't need a second set for light terminals. Colours are adjusted where they would be hard to read.
+
+## Motion
+
+Turn all animation off with `motion`:
+
+```ts twoslash
+import { createPrompts } from '@onekind/prompts';
+
+export const { ask } = createPrompts({ theme: { motion: false } });
+```

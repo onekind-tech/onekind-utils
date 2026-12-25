@@ -1,0 +1,55 @@
+---
+title: Dates
+description: Ask for a day or a range of days, typed the way people write them.
+---
+
+```ts twoslash
+import { ask, date, dateRange } from '@onekind/prompts';
+
+const { period, due } = await ask('Export orders from {period}, due {due}', {
+  period: dateRange(),
+  due: date(),
+});
+
+period.from; // '2026-12-19'
+due;         // '2026-12-25'
+```
+
+<LiveDemo name="dates" />
+
+Answers are plain dates without a time or time zone. A range includes both of its days.
+
+## Typing a Date
+
+The arrow keys move by a day, or through common ranges. Typing is faster for anything further away:
+
+| Field | Understands |
+| --- | --- |
+| `date` | `tomorrow`, `next fri`, `3 mar`, `+10`, `2 weeks ago`, `2026-12-25` |
+| `dateRange` | `last 14 days`, `this month`, `since 1 dec`, `3 to 12 dec`, `2026-12-01..2026-12-25` |
+
+People see the full date before they accept it. An ambiguous one like `3/4` offers both 3 April and 4 March.
+
+Dates are read in English, and weeks start on Monday.
+
+## Limiting the Range
+
+`min` and `max` are the first and last day allowed. Days outside them can't be picked:
+
+```ts twoslash
+import { ask, date } from '@onekind/prompts';
+
+await ask('Book a table for {day}', {
+  day: date({ min: '2026-12-01', max: '2026-12-31' }),
+});
+```
+
+## Setting a Default
+
+```ts twoslash
+import { ask, dateRange } from '@onekind/prompts';
+
+await ask('Show visits from {period}', {
+  period: dateRange({ default: { from: '2026-12-01', to: '2026-12-25' } }),
+});
+```

@@ -1,0 +1,200 @@
+---
+title: Asking Questions
+description: Pick the right field for each word, and check what people enter.
+---
+
+| To ask for | Use | Answer |
+| --- | --- | --- |
+| [Free text](#text) | `text()` | `string` |
+| [A number](#numbers) | `number()` | `number` |
+| [One of a list](#choices) | `['a', 'b']`, or `{ value: 'how it reads' }` | The value |
+| [Several of a list](#several-answers) | `select(choices, { multiple: true })` | An array |
+| [Yes or no](#yes-or-no) | `confirm(yes, no)` | `boolean` |
+| [A secret](#passwords) | `password()` | `string` |
+| [Something to look up](/docs/prompts/search) | `search(find)` | The value, or an array |
+| [A day or a range](/docs/prompts/dates) | `date()`, `dateRange()` | `string`, or `{ from, to }` |
+
+## Text
+
+`hint` states the rule up front. `validate` runs on `enter`, and returns a short reason to reject the answer:
+
+```ts twoslash
+import { ask, text } from '@onekind/prompts';
+
+const { name } = await ask('Create {name}', {
+  name: text({
+    placeholder: 'project name…',
+    hint: 'lowercase letters and dashes',
+    validate(name) {
+      if (!/^[a-z-]+$/.test(name)) return 'use lowercase letters and dashes';
+    },
+  }),
+});
+```
+
+<LiveDemo name="text" />
+
+An answer is required, unless you make it [optional](#optional-answers).
+
+### Asynchronous Checks
+
+`validate` can return a promise, for a check that needs a request. Try the name `react` here:
+
+```ts twoslash
+declare function isTaken(name: string): Promise<boolean>;
+// ---cut---
+import { ask, text } from '@onekind/prompts';
+
+await ask('Claim {name}', {
+  name: text({
+    async validate(name) {
+      if (await isTaken(name)) return 'that name is taken';
+    },
+  }),
+});
+```
+
+<LiveDemo name="taken" />
+
+## Numbers
+
+People type a number, or change it with `↑` and `↓`. `min` and `max` are shown up front and checked on `enter`:
+
+```ts twoslash
+import { ask, number } from '@onekind/prompts';
+
+const { workers, port } = await ask('Start {workers} workers on port {port}', {
+  workers: number({ min: 1, max: 8 }),
+  port: number({ min: 1, max: 65535 }),
+});
+
+port;
+// ^?
+```
+
+<LiveDemo name="number" />
+
+Only whole numbers are accepted. For others, set `step` to a fraction: `number({ step: 0.1 })`.
+
+## Choices
+
+A list of values is enough when they read well in the sentence. Otherwise, give each one a `label` that does:
+
+```ts twoslash
+import { ask } from '@onekind/prompts';
+
+const { target } = await ask('Deploy {target}', {
+  target: [
+    { value: 'vercel', label: 'to Vercel', hint: 'zero config' },
+    { value: 'fly', label: 'to Fly', disabled: true },
+    { value: 'none', label: 'nowhere' },
+  ],
+});
+```
+
+<LiveDemo name="choices" />
+
+When you only need labels, write `{ vercel: 'to Vercel', none: 'nowhere' }`.
+
+### Several Answers
+
+`space` adds a word and keeps going, `backspace` takes the last one out. `empty` is how the sentence reads when nothing is picked:
+
+```ts twoslash
+import { ask, select } from '@onekind/prompts';
+
+const { extras } = await ask('Publish with {extras}', {
+  extras: select(['types', 'docs', 'source maps'], {
+    multiple: true,
+    empty: 'no extras',
+  }),
+});
+```
+
+<LiveDemo name="several" />
+
+### Choices That Depend on an Answer
+
+Pass a function to build the list from the answers before it. In this demo, pick `ts` and `tsc`, then go back and change `ts` to `js`:
+
+```ts twoslash
+import { ask, select } from '@onekind/prompts';
+
+await ask('Use {lang} with {tool}', {
+  lang: ['ts', 'js'],
+  tool: select(({ lang }) =>
+    lang === 'ts' ? ['tsc', 'esbuild'] : ['esbuild', 'babel'],
+  ),
+});
+```
+
+<LiveDemo name="dependent" />
+
+An answer that no longer fits is asked again, with the reason. When whole questions depend on an answer, use a [flow](/docs/prompts/flows).
+
+## Yes or No
+
+Write both answers the way they read. `y` and `n` work too:
+
+```ts twoslash
+import { ask, confirm } from '@onekind/prompts';
+
+const { git } = await ask('Create a project {git}', {
+  git: confirm('with git', 'without git'),
+});
+```
+
+<LiveDemo name="confirm" />
+
+## Passwords
+
+Only a mask is shown, both while typing and in the finished sentence:
+
+```ts twoslash
+import { ask, password } from '@onekind/prompts';
+
+const { token } = await ask('Sign in with {token}', {
+  token: password({ env: 'API_TOKEN', hint: 'from your account settings' }),
+});
+```
+
+<LiveDemo name="password" />
+
+If the environment variable in `env` is set, its value is used and nobody is asked. Passwords are not read from flags, because those end up in the shell history.
+
+## Optional Answers
+
+Set `empty` to let people skip a question. It is how the sentence reads without an answer:
+
+```ts twoslash
+import { ask, date, number } from '@onekind/prompts';
+
+const { limit, due } = await ask('Export {limit} orders, due {due}', {
+  limit: number({ min: 1, empty: 'all' }),
+  due: date({ empty: 'whenever' }),
+});
+
+due;
+// ^?
+```
+
+<LiveDemo name="optional" />
+
+A skipped number or date is `undefined`, and a skipped text is `''`. For one of a list, add a choice such as `none: 'nowhere'` instead.
+
+## Defaults
+
+A default fills in the word, and people can still change it. `source` tells them where it came from:
+
+```ts twoslash
+import { ask, select, text } from '@onekind/prompts';
+
+await ask('Create {name} in {lang}', {
+  name: text({ default: 'my-app' }),
+  lang: select(['ts', 'js'], { default: 'ts', source: 'found tsconfig.json' }),
+});
+```
+
+<LiveDemo name="defaults" />
+
+When every word has a default, the prompt opens on the finished sentence. Press `←` to edit it.

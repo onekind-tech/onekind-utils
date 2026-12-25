@@ -1,0 +1,190 @@
+---
+title: AI Agents
+description: Let agents and scripts use your program through JSON.
+---
+
+An agent can't use the arrow keys. With `agent` turned on, it runs the same program with `--agent` and gets JSON instead of a prompt:
+
+```ts twoslash title="cli.ts"
+declare function findPackages(query: string): Promise<string[]>;
+declare function install(packages: string[]): Promise<{ installed: number }>;
+// ---cut---
+import { createPrompts, search } from '@onekind/prompts';
+
+const { ask } = createPrompts({ agent: { command: 'npx my-cli' } });
+
+await ask('Create a {lang} app with {packages}', {
+  lang: ['ts', 'js'],
+  packages: search(findPackages, { multiple: true, empty: 'no packages' }),
+}).run(({ packages }) => install(packages), {
+  doing: 'Creating',
+  done: 'Created',
+});
+```
+
+`command` is how a person starts your program. An agent passes it on when it [needs one](#leaving-questions-to-people).
+
+## A Conversation
+
+Nothing is remembered between runs. The agent sends all of its answers each time, and gets the next question back.
+
+```bash
+my-cli --agent
+```
+
+```json title="Output"
+{
+  "version": 1,
+  "status": "needs_input",
+  "field": {
+    "key": "lang", "type": "select",
+    "options": [{ "value": "ts" }, { "value": "js" }]
+  },
+  "answers": {},
+  "sentence": "Create a …"
+}
+```
+
+For a `search` field, `--query` looks up options:
+
+```bash
+my-cli --agent --answers '{"lang":"ts"}' --query '{"packages":"zo"}'
+```
+
+```json title="Output"
+{
+  "version": 1,
+  "status": "needs_input",
+  "field": {
+    "key": "packages", "type": "search", "multiple": true, "query": "zo",
+    "options": [{ "value": "zod" }]
+  },
+  "answers": { "lang": "ts" },
+  "sentence": "Create a ts app with …"
+}
+```
+
+With every answer in place, the status is `ready`. Nothing runs until the agent adds `--yes`:
+
+```bash
+my-cli --agent --answers '{"lang":"ts","packages":["zod"]}' --yes
+```
+
+```json title="Output"
+{
+  "version": 1,
+  "status": "done",
+  "result": { "installed": 1 },
+  "answers": { "lang": "ts", "packages": ["zod"] },
+  "sentence": "Create a ts app with zod"
+}
+```
+
+The real output is a single line.
+
+A field with `"optional": true` can be skipped with `null`.
+
+### Statuses
+
+| Status | Meaning | Exit code |
+| --- | --- | --- |
+| `needs_input` | `field` is the next question | 0 |
+| `needs_human` | Only a person can answer `field`. `command` opens the prompt for them | 0 |
+| `ready` | Everything is answered. Add `--yes` to run it | 0 |
+| `done` | It ran. `result` is what your work returned | 0 |
+| `invalid` | `reason` says what is wrong with `key`, and `allowed` lists the values of a choice | 1 |
+| `failed` | The work threw. See `error` and the last lines of `log` | 1 |
+
+### Flags
+
+| Flag | Does |
+| --- | --- |
+| `--agent` | Prints JSON instead of asking |
+| `--answers <json>` | The answers so far |
+| `--query <json>` | Looks up options for one `search` field |
+| `--yes` | Runs the work once everything is answered |
+| `--completed <json>` | The finished steps of a [flow](#flows) |
+
+## Leaving Questions to People
+
+Passwords come from a person, or from the environment variable in `env`. They are refused in `--answers` and left out of every reply.
+
+For anything else that a person should decide, set `by: 'human'`:
+
+```ts twoslash
+import { confirm, createPrompts, password } from '@onekind/prompts';
+
+const { ask } = createPrompts({ agent: { command: 'npx my-cli' } });
+
+await ask('Publish as a {access} package using {token}, {sure}', {
+  access: ['public', 'private'],
+  token: password({ env: 'NPM_TOKEN' }),
+  sure: confirm('for real', 'as a dry run', { by: 'human' }),
+}).run(async () => {
+  // publish
+});
+```
+
+The agent then gets a command for the person, with its answers filled in:
+
+```json title="Output"
+{
+  "version": 1,
+  "status": "needs_human",
+  "field": { "key": "token", "type": "password" },
+  "command": "npx my-cli --answers '{\"access\":\"public\"}'",
+  "answers": { "access": "public" },
+  "sentence": "Publish as a public package using …"
+}
+```
+
+<Callout type="warn">
+`by: 'human'` prevents mistakes, but it is not a security boundary: an agent with a shell can work around it. Results, logs and error messages are passed on as they are, so keep secrets out of them.
+</Callout>
+
+## Flows
+
+A [flow](/docs/prompts/flows) finds out as it goes which questions there are. After a step has run, replies include its result in `completed`:
+
+```bash
+my-cli --agent --answers '{"version":"1.3.0"}' --yes
+```
+
+```json title="Output"
+{
+  "version": 1,
+  "status": "needs_input",
+  "field": {
+    "key": "commit", "type": "confirm", "label": "Commit and tag?",
+    "options": [{ "value": true, "label": "yes" }, { "value": false, "label": "no" }]
+  },
+  "answers": { "version": "1.3.0" },
+  "completed": { "test": true }
+}
+```
+
+The agent sends `completed` back, or the step runs again:
+
+```bash
+my-cli --agent --answers '{"version":"1.3.0","commit":false}' \
+  --completed '{"test":true}' --yes
+```
+
+Return plain JSON from your steps, so that nothing is lost on the way.
+
+## Scripts and CI
+
+The same flags run your program without a person. Give every answer, as JSON or as [flags](/docs/prompts/flags):
+
+```bash
+my-cli --agent --lang ts --packages zod --yes
+```
+
+A missing answer doesn't fail the command: it prints `needs_input` and exits with 0. Check that `status` is `done`.
+
+## Printing Your Own Output
+
+- In agent mode, `console.log` goes to stderr, so that stdout holds only the JSON.
+- A child process that inherits stdout still writes to it. Pipe its output into `log`.
+- Make one `ask` or `flow` call per run, because each run prints one result.
+- Through a package script, use `pnpm -s` or `npm run --silent`, or the package manager prints its own lines first.

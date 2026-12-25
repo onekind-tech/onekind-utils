@@ -1,0 +1,23 @@
+{
+  "title": "Prompts",
+  "description": "Command-line wizards",
+  "icon": "SquareTerminal",
+  "root": true,
+  "pages": [
+    "index",
+    "examples",
+    "---Guides---",
+    "questions",
+    "search",
+    "dates",
+    "running-work",
+    "progress",
+    "flows",
+    "flags",
+    "agents",
+    "theming",
+    "---Reference---",
+    "options",
+    "terminals"
+  ]
+}

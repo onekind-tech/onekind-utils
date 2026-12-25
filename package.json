@@ -1,0 +1,35 @@
+{
+  "name": "onekind-utils",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@9.7.0",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "pnpm --filter \"./packages/*\" run build",
+    "typecheck": "pnpm build && pnpm -r run typecheck",
+    "test": "pnpm build && pnpm -r run test",
+    "docs:dev": "pnpm build && pnpm --filter @onekind/docs run dev",
+    "docs:build": "pnpm build && pnpm --filter @onekind/docs run build",
+    "demo": "pnpm -s build && pnpm -s --filter @onekind/prompts-demo run create",
+    "demo:inputs": "pnpm -s build && pnpm -s --filter @onekind/prompts-demo run inputs",
+    "demo:export": "pnpm -s build && pnpm -s --filter @onekind/prompts-demo run export",
+    "demo:setup": "pnpm -s build && pnpm -s --filter @onekind/prompts-demo run setup"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "@xterm/headless": "^6.0.0",
+    "esbuild": "^0.28.2",
+    "node-pty": "^1.1.0",
+    "tsx": "^4.23.16",
+    "typescript": "^7.1.2"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "esbuild",
+      "node-pty",
+      "sharp"
+    ]
+  }
+}
