@@ -1,6 +1,6 @@
 # Development
 
-You need Node 20.14 or later and [pnpm](https://pnpm.io).
+You need Node 26 and [pnpm](https://pnpm.io) 12. The packages themselves support Node 20 and later.
 
 ```sh
 pnpm install
