@@ -3,6 +3,24 @@
   "version": "0.0.0",
   "private": true,
   "description": "Command-line prompts where the wizard is a sentence.",
+  "keywords": [
+    "cli",
+    "prompt",
+    "prompts",
+    "wizard",
+    "terminal",
+    "interactive",
+    "spinner",
+    "progress",
+    "ai-agents"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/onekind-tech/onekind-utils.git",
+    "directory": "packages/prompts"
+  },
+  "bugs": "https://github.com/onekind-tech/onekind-utils/issues",
   "homepage": "https://docs.onekind.tech/docs/prompts",
   "type": "module",
   "engines": {
@@ -18,7 +36,11 @@
   "files": [
     "dist"
   ],
+  "publishConfig": {
+    "access": "public"
+  },
   "scripts": {
+    "prepack": "pnpm run build",
     "build": "tsc -p tsconfig.build.json",
     "typecheck": "tsc -p .",
     "test": "node --import tsx --test test/*.test.ts"

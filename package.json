@@ -1,6 +1,7 @@
 {
   "name": "onekind-utils",
   "private": true,
+  "license": "MIT",
   "type": "module",
   "packageManager": "pnpm@9.7.0",
   "engines": {
@@ -10,6 +11,8 @@
     "build": "pnpm --filter \"./packages/*\" run build",
     "typecheck": "pnpm build && pnpm -r run typecheck",
     "test": "pnpm build && pnpm -r run test",
+    "release:check": "pnpm typecheck && pnpm test && pnpm -r publish --dry-run --no-git-checks",
+    "release": "pnpm typecheck && pnpm test && pnpm -r publish",
     "docs:dev": "pnpm build && pnpm --filter @onekind/docs run dev",
     "docs:build": "pnpm build && pnpm --filter @onekind/docs run build",
     "demo": "pnpm -s build && pnpm -s --filter @onekind/prompts-demo run create",

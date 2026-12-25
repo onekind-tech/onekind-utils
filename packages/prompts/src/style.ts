@@ -74,7 +74,9 @@ const ASCII: Style['symbols'] = {
   erase: 'backspace', spin: '|/-', bar: '#', half: '-', rest: '-',
 };
 
-function hasUnicode(env: NodeJS.ProcessEnv): boolean {
+/** Not `NodeJS.ProcessEnv`, so that the published types work without `@types/node`. */
+type Env = Record<string, string | undefined>;
+function hasUnicode(env: Env): boolean {
   if (process.platform === 'win32') return !!env.WT_SESSION || env.TERM_PROGRAM === 'vscode' || /xterm|alacritty/.test(env.TERM ?? '');
   if (env.TERM === 'linux') return false;
   const locale = env.LC_ALL || env.LC_CTYPE || env.LANG;
@@ -101,7 +103,7 @@ export function readable(rgb: Rgb, light: boolean): Rgb {
   return out;
 }
 
-export function styleFor(theme: ThemeOptions, depth: number, env = process.env): Style {
+export function styleFor(theme: ThemeOptions, depth: number, env: Env = process.env): Style {
   const colours = env.NO_COLOR ? 1 : depth;
   const symbols = hasUnicode(env) ? { ...UNICODE } : { ...ASCII };
   // Without colour, the word being edited needs a mark that stands out by shape.

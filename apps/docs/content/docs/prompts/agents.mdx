@@ -172,6 +172,8 @@ my-cli --agent --answers '{"version":"1.3.0","commit":false}' \
 
 Return plain JSON from your steps, so that nothing is lost on the way.
 
+If a reply has `unused`, it lists answers that no question asked for, such as a typo or one for another branch.
+
 ## Scripts and CI
 
 The same flags run your program without a person. Give every answer, as JSON or as [flags](/docs/prompts/flags):

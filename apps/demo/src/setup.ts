@@ -17,4 +17,4 @@ await flow(async (f) => {
   if (kind !== 'lib' && await f.confirm('deploy', 'Deploy now?')) {
     await f.step('deploy', (context) => work(['Uploading', 'Waiting for the first response'], context), { label: 'Deploying', done: 'Deployed' });
   }
-}, { agent: { command: 'pnpm demo:setup' } });
+}, { done: 'Created {name}', agent: { command: 'pnpm demo:setup' } });

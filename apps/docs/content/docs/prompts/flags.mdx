@@ -23,6 +23,7 @@ The answers are filled in, and only the missing ones are asked. People still con
 
 - A flag wins over a `default`.
 - If the value isn't valid, the question is asked with the reason.
+- Values for `search` fields are taken as they are, because checking them would need a request. Use `validate` to be strict.
 - Passwords are not read from flags. Use [`env`](/docs/prompts/questions#passwords) instead.
 
 ## Your Own Flags

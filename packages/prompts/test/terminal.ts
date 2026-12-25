@@ -25,7 +25,8 @@ type Options = { args?: string[]; cols?: number; rows?: number; env?: Record<str
 
 export async function start(fixture: string, { args = [], cols = 80, rows = 24, env = {}, until = 'enter' }: Options = {}) {
   const term = new xterm.Terminal({ cols, rows, allowProposedApi: true });
-  const { NO_COLOR, FORCE_COLOR, ACCESSIBLE, ...inherited } = process.env;
+  // With CI set, Node reports a terminal without colour, and the prompt then draws other symbols.
+  const { NO_COLOR, FORCE_COLOR, ACCESSIBLE, CI, ...inherited } = process.env;
   const child = pty.spawn(process.execPath, ['--import', 'tsx', fixtures, fixture, ...args], {
     name: 'xterm-256color', cols, rows, cwd: dirname(fixtures),
     env: { ...inherited, TERM: 'xterm-256color', COLORTERM: 'truecolor', LANG: 'en_US.UTF-8', LC_ALL: '', ...env } as Record<string, string>,

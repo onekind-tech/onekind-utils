@@ -171,7 +171,7 @@ export function createSession(draw: (frame: Frame) => void, options: { example: 
   let failed = false;
   let { cols } = options;
   let theme = options.theme;
-  const createLook = () => styleFor({ accent: theme, motion: options.motion }, 24, {} as NodeJS.ProcessEnv);
+  const createLook = () => styleFor({ accent: theme, motion: options.motion }, 24, {});
   let view = createView(createLook());
   let state: State;
   let scene: Scene;
