@@ -39,7 +39,6 @@ export const ACCENTS: Record<Theme, string[]> = {
   neon: ['#cff56a', '#5ce1c6', '#6e8bff'],
   mono: ['#c8c8d0'],
 };
-/** A colour such as `#ff9e64`. */
 export type Hex = `#${string}`;
 
 /** Your own colours and motion. */

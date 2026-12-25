@@ -2,7 +2,7 @@
 import { clean, messageOf } from './chars.ts';
 import { quietContext, type Job, type Outcome } from './job.ts';
 import { fill } from './state.ts';
-import { duration } from './view.ts';
+import { duration } from './scene.ts';
 
 export async function runQuiet(job: Job): Promise<Outcome> {
   // On stderr, so that a command's real output can still be piped.

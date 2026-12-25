@@ -1,4 +1,3 @@
-// The field constructors and the types that let answers be inferred from them.
 import { fromISO, today } from './dates.ts';
 
 export type Value = string | number | boolean;
@@ -27,7 +26,6 @@ export type Spec = {
   validate?: ((value: never, answers: Answers) => Verdict | PromiseLike<Verdict>) | undefined;
   /** For dates: today and the limits, as day numbers. */
   days?: { now: number; min?: number | undefined; max?: number | undefined };
-  /** For numbers. */
   bounds?: { min?: number | undefined; max?: number | undefined; step: number };
 };
 /** A short reason to reject a value, or nothing to accept it. */
@@ -109,7 +107,6 @@ export type NumberOptions<E extends Empty = Empty> = Common<number> & Optional<E
   /** How far `↑` and `↓` go, 1 by default. Only whole numbers are accepted, unless this is a fraction such as 0.1. */
   step?: number;
 };
-/** The numbers allowed, in words. */
 export const span = ({ min, max }: { min?: number | undefined; max?: number | undefined }) =>
   (max === undefined ? min === undefined ? undefined : `${min} or more` : min === undefined ? `${max} or less` : `${min} to ${max}`);
 

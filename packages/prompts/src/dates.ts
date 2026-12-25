@@ -56,55 +56,71 @@ function spanOf(from: number, to: number): string {
 const shift = (from: number, n: number, unit: string) =>
   unit[0] === 'm' ? addMonths(from, n) : from + n * (unit[0] === 'w' ? 7 : 1);
 
+type Days = (number | undefined)[];
+/** Each way of writing a day. They return every day the text could mean, likeliest first. */
+const DAY_READERS: ((q: string, now: number) => Days)[] = [
+  (q) => [fromISO(q)],
+  (q, now) => (q.length < 2 ? [] : [['today', now], ['tomorrow', now + 1], ['yesterday', now - 1]] as [string, number][])
+    .filter(([word]) => word.startsWith(q)).map(([, day]) => day),
+  readOffset, readWeekday, readMonth, readNumbers,
+];
+
 /** Every day the text could mean, likeliest first. The full date is always shown, so guesses are safe. */
 function readDays(text: string, now: number): number[] {
   const q = text.toLowerCase().replace(/,/g, ' ').replace(/\s+/g, ' ').trim();
-  const found: (number | undefined)[] = [fromISO(q)];
-  if (q.length >= 2) ['today', 'tomorrow', 'yesterday'].forEach((w, i) => w.startsWith(q) && found.push(now + [0, 1, -1][i]!));
+  const found = DAY_READERS.flatMap((read) => read(q, now));
+  return [...new Set(found.filter((day) => day !== undefined && Math.abs(day) < 1_000_000))] as number[];
+}
 
-  let m = /^([+-])(\d{1,5})$/.exec(q);
-  if (m) found.push(now + +q);
-  m = /^(in )?(\d{1,4}) ?(d|days?|w|weeks?|months?)( ago)?$/.exec(q);
-  if (m) found.push(shift(now, +m[2]! * (m[4] ? -1 : 1), m[3]!));
+/** `+3`, `in 2 weeks`, `5 days ago` */
+function readOffset(q: string, now: number): Days {
+  if (/^[+-]\d{1,5}$/.test(q)) return [now + +q];
+  const m = /^(?:in )?(\d{1,4}) ?(d|days?|w|weeks?|months?)( ago)?$/.exec(q);
+  return m ? [shift(now, +m[1]! * (m[3] ? -1 : 1), m[2]!)] : [];
+}
 
-  m = /^(next |last |this )?([a-z]{2,})$/.exec(q);
-  const weekday = m ? WEEKDAYS.findIndex((w) => w.startsWith(m![2]!)) : -1;
-  if (weekday >= 0) {
-    const ahead = (weekday - parts(now).w + 7) % 7;
-    const next = now + (ahead || 7);
-    const last = now + ahead - 7;
-    found.push(...(m![1] === 'last ' ? [last] : m![1] === 'next ' ? [next] : [now + ahead, last]));
+/** `fri`, `next fri`, `last fri` */
+function readWeekday(q: string, now: number): Days {
+  const [, way, name] = /^(next |last |this )?([a-z]{2,})$/.exec(q) ?? [];
+  const weekday = name ? WEEKDAYS.findIndex((w) => w.startsWith(name)) : -1;
+  if (weekday < 0) return [];
+  const ahead = (weekday - parts(now).w + 7) % 7;
+  if (way === 'last ') return [now + ahead - 7];
+  if (way === 'next ') return [now + (ahead || 7)];
+  return [now + ahead, now + ahead - 7];
+}
+
+/** `3 dec`, `dec 3 2026`, `dec`, or only `3` */
+function readMonth(q: string, now: number): Days {
+  const dayFirst = /^(?<d>\d{1,2})(?:st|nd|rd|th)?(?: ?(?<name>[a-z]{3,}))?(?: (?<y>\d{4}))?$/.exec(q);
+  const { d, name, y } = (dayFirst ?? /^(?<name>[a-z]{3,})(?: (?<d>\d{1,2})(?:st|nd|rd|th)?)?(?: (?<y>\d{4}))?$/.exec(q))?.groups ?? {};
+  if (name) {
+    const month = MONTHS.findIndex((x) => x.startsWith(name));
+    return month < 0 ? [] : onDate(now, +(d ?? 1), month, y);
   }
+  return d && !y ? nearest(now, [-2, -1, 0, 1, 2].map((n) => sameMonth(addMonths(now, n), +d))) : [];
+}
 
-  // The nearest date from today on, then the one before it.
-  const nearest = (days: (number | undefined)[]) => {
-    const real = days.filter((d) => d !== undefined).sort((a, b) => a - b);
-    const next = real.findIndex((d) => d >= now);
-    found.push(next < 0 ? undefined : real[next], next < 0 ? real.at(-1) : real[next - 1]);
-  };
-  const { y, m: thisMonth } = parts(now);
-  const onDate = (d: number, month: number, year?: number) =>
-    year ? found.push(make(year, month, d)) : nearest([y - 1, y, y + 1].map((x) => make(x, month, d)));
+/** 3/4 is March or April depending on where you live, so offer both. */
+function readNumbers(q: string, now: number): Days {
+  const [, a, b, y] = /^(\d{1,2})[/.](\d{1,2})(?:[/.](\d{4}))?$/.exec(q) ?? [];
+  return a && b ? [...onDate(now, +a, +b - 1, y), ...onDate(now, +b, +a - 1, y)] : [];
+}
 
-  const dayFirst = /^(\d{1,2})(?:st|nd|rd|th)?(?: ?([a-z]{3,}))?(?: (\d{4}))?$/.exec(q);
-  const monthFirst = /^([a-z]{3,})(?: (\d{1,2})(?:st|nd|rd|th)?)?(?: (\d{4}))?$/.exec(q);
-  const word = dayFirst?.[2] ?? monthFirst?.[1];
-  const month = word ? MONTHS.findIndex((x) => x.startsWith(word)) : -1;
-  if (month >= 0) onDate(+(dayFirst?.[1] ?? monthFirst?.[2] ?? 1), month, +(dayFirst?.[3] ?? monthFirst?.[3] ?? 0));
-  else if (dayFirst && !word && !dayFirst[3]) {
-    nearest([-2, -1, 0, 1, 2].map((n) => {
-      const first = parts(addMonths(make(y, thisMonth, 1)!, n));
-      return make(first.y, first.m, +dayFirst[1]!);
-    }));
-  }
+/** Day `d` of the month that `day` is in. */
+const sameMonth = (day: number, d: number) => make(parts(day).y, parts(day).m, d);
 
-  // 3/4 is March or April depending on where you live, so offer both.
-  m = /^(\d{1,2})[/.](\d{1,2})(?:[/.](\d{4}))?$/.exec(q);
-  if (m) {
-    onDate(+m[1]!, +m[2]! - 1, +(m[3] ?? 0));
-    onDate(+m[2]!, +m[1]! - 1, +(m[3] ?? 0));
-  }
-  return [...new Set(found.filter((d) => d !== undefined && Math.abs(d) < 1_000_000))] as number[];
+/** A day of the year, in the given year or else the nearest ones. */
+function onDate(now: number, d: number, month: number, year?: string): Days {
+  const { y } = parts(now);
+  return year && +year ? [make(+year, month, d)] : nearest(now, [y - 1, y, y + 1].map((x) => make(x, month, d)));
+}
+
+/** The first of these from today on, then the one before it. */
+function nearest(now: number, days: Days): Days {
+  const real = days.filter((d) => d !== undefined).sort((a, b) => a - b);
+  const next = real.findIndex((d) => d >= now);
+  return next < 0 ? [real.at(-1)] : [real[next], real[next - 1]];
 }
 
 type Range = { from: number; to: number; name?: string };

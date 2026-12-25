@@ -8,7 +8,6 @@ import { check, isText, isTyping, KINDS, optionsOf, parse, tidy, toItem, valueOf
 export type Flow = { texts: string[]; fields: Spec[]; review: boolean; list?: List | undefined };
 /** For `flow`: questions as rows, discovered one by one. `fields` holds those reached so far. */
 export type List = {
-  /** Beside `fields`. */
   labels: string[];
   /** Finished steps. `at` is the number of questions before it, `text` replaces the label. */
   steps: { at: number; label: string; text?: string | undefined; ms?: number | undefined }[];
@@ -63,7 +62,6 @@ const blank: Editing = {
   error: undefined, slow: false, queue: [], checking: undefined, problem: undefined,
 };
 
-// ── answers ──────────────────────────────────────────────────────────────────
 export function valuesOf(s: Pick<State, 'flow' | 'answers'>): Answers {
   const out: Answers = {};
   s.flow.fields.forEach((f, i) => {
@@ -110,7 +108,6 @@ export function fill(s: Pick<State, 'flow' | 'answers'>, template: string): { te
 /** Whether an ending is a whole line, and not just a new first word such as `Created`. */
 export const isLine = (ending: string) => /\{[^{}]*\}/.test(ending);
 
-// ── where things are ─────────────────────────────────────────────────────────
 export const fieldOf = (s: State) => s.flow.fields[s.active]!;
 export const typed = (s: State) => s.before + s.after;
 export const isStale = (s: State) => fieldOf(s).kind === 'search' && s.resultsFor !== typed(s);
@@ -139,7 +136,6 @@ function datesFor(f: Spec, q: string, chosen?: string) {
   return { results, at: current < 0 ? Math.max(0, at) : at + 1 };
 }
 
-// ── moving between fields ────────────────────────────────────────────────────
 export function initial(flow: Flow, given: Given[] = []): State {
   const none = flow.fields.map(() => undefined);
   const s: State = { ...blank, flow, phase: 'ask', active: 0, floor: 0, expanded: false, answers: [...none], drafts: [...none], sources: [...none], problems: [...none], verdicts: [...none] };
@@ -269,7 +265,6 @@ function accept(s: State): State {
   return current ? commit(s, s.active, current) : { ...s, problem: 'pick one first' };
 }
 
-// ── typing and picking ───────────────────────────────────────────────────────
 function retype(s: State, before: string, after: string): State {
   const f = fieldOf(s);
   const next: State = { ...s, before, after };
@@ -313,81 +308,104 @@ function move(s: State, by: 1 | -1): State {
 
 export function press(s: State, key: Key): State {
   if (key.name === 'tab') return s.phase === 'done' ? s : { ...s, expanded: !s.expanded };
+  if (s.checking) return pressWhileChecking(s, key);
   const isBack = key.name === 'escape' || key.name === 'left';
-  if (s.checking) {
-    if (key.name === 'escape' || (s.phase === 'review' && isBack)) return { ...s, checking: undefined, queue: [] };
-    return s.phase === 'ask' ? { ...s, queue: [...s.queue, key] } : s;
+  switch (s.phase) {
+    case 'ask':
+      if (key.name === 'escape') return back(s);
+      return isTyping(fieldOf(s)) ? pressTyping(s, key) : pressChoice(s, key);
+    case 'review':
+      return key.name === 'return' ? confirm(s) : isBack ? back(s) : s;
+    case 'failed':
+      return key.name === 'return' ? { ...s, phase: 'running' } : isBack ? { ...s, phase: 'review' } : s;
+    case 'running':
+      // Between two questions of a flow, typing waits for the next one.
+      return s.flow.list ? enqueue(s, key) : s;
+    case 'done':
+      return s;
   }
-  if (s.phase === 'review' || s.phase === 'failed') {
-    if (key.name === 'return') return s.phase === 'failed' ? { ...s, phase: 'running' } : confirm(s);
-    if (!isBack) return s;
-    return s.phase === 'failed' ? { ...s, phase: 'review' } : back(s);
-  }
-  // Between two questions of a flow, typing waits for the next one.
-  if (s.phase === 'running' && s.flow.list) return { ...s, queue: [...s.queue, key] };
-  if (s.phase !== 'ask') return s;
-  if (key.name === 'escape') return back(s);
+}
 
-  const f = fieldOf(s);
-  if (!isTyping(f)) {
-    if (key.name === 'up') return move(s, -1);
-    if (key.name === 'down') return move(s, 1);
-    if (key.name === 'left') return back(s);
-    if (key.name === 'return') return accept(s);
-    if (key.name !== 'text') return s;
-    // A letter jumps to the next option starting with it; for yes/no, y and n.
-    const letter = key.text!.toLowerCase();
-    if (f.kind === 'confirm') return letter === 'y' || letter === 'n' ? { ...s, at: letter === 'y' ? 0 : 1 } : s;
-    const order = s.results.map((_, i) => (s.at + 1 + i) % s.results.length);
-    const to = order.find((i) => !s.results[i]!.disabled && s.results[i]!.label.toLowerCase().startsWith(letter));
-    return to === undefined ? s : { ...s, at: to, problem: undefined };
-  }
+const enqueue = (s: State, key: Key): State => ({ ...s, queue: [...s.queue, key] });
 
-  if (key.name === 'space' && !f.multiple) key = { name: 'text', text: ' ' };
-  const waiting = s.picks.some((p) => p.pending) || (!isText(f) && typed(s) !== '' && isStale(s) && !slot(s));
-  if (s.queue.length || (key.name === 'return' && waiting)) return { ...s, queue: [...s.queue, key] };
+/** Going back drops the check. Other keys wait for its outcome. */
+function pressWhileChecking(s: State, key: Key): State {
+  const isReview = s.phase === 'review';
+  if (key.name === 'escape' || (isReview && key.name === 'left')) return { ...s, checking: undefined, queue: [] };
+  return s.phase === 'ask' ? enqueue(s, key) : s;
+}
 
-  const last = split(s.before).at(-1)?.g ?? '';
-  const first = split(s.after)[0]?.g ?? '';
+function pressChoice(s: State, key: Key): State {
   switch (key.name) {
     case 'up':
-    case 'down': {
-      const { nudge } = KINDS[f.kind];
-      if (nudge) return retype(s, nudge(f, typed(s), key.name === 'up' ? 1 : -1), '');
-      return isText(f) ? s : move(s, key.name === 'up' ? -1 : 1);
-    }
-    case 'space':
-      return add(s);
+      return move(s, -1);
+    case 'down':
+      return move(s, 1);
+    case 'left':
+      return back(s);
     case 'return':
       return accept(s);
-    case 'left':
-      return s.before ? retype(s, s.before.slice(0, -last.length), last + s.after) : back(s);
-    case 'right':
-      return retype(s, s.before + first, s.after.slice(first.length));
-    case 'home':
-      return retype(s, '', typed(s));
-    case 'end':
-      return retype(s, typed(s), '');
-    case 'backspace':
-      if (typed(s) || isText(f)) return last ? retype(s, s.before.slice(0, -last.length), s.after) : s;
-      if (isDate(f)) return s;
-      // Nothing typed: empty the slot first, then take words back out of the sentence.
-      return s.at >= 0 ? { ...s, at: -1 } : { ...s, picks: s.picks.slice(0, -1), problem: undefined };
-    case 'delete':
-      return retype(s, s.before, s.after.slice(first.length));
-    case 'word':
-      return retype(s, s.before.replace(/\S*\s*$/, ''), s.after);
-    case 'clear':
-      return retype(s, '', '');
-    case 'retry':
-      return s.error ? { ...s, resultsFor: null, error: undefined } : s;
     case 'text':
-      return retype(s, s.before + key.text!, s.after);
+      return jump(s, key.text!.toLowerCase());
   }
   return s;
 }
 
-// ── search results ───────────────────────────────────────────────────────────
+/** A letter jumps to the next option starting with it. For yes/no, y and n. */
+function jump(s: State, letter: string): State {
+  if (fieldOf(s).kind === 'confirm') return letter === 'y' || letter === 'n' ? { ...s, at: letter === 'y' ? 0 : 1 } : s;
+  const order = s.results.map((_, i) => (s.at + 1 + i) % s.results.length);
+  const to = order.find((i) => !s.results[i]!.disabled && s.results[i]!.label.toLowerCase().startsWith(letter));
+  return to === undefined ? s : { ...s, at: to, problem: undefined };
+}
+
+function pressTyping(s: State, key: Key): State {
+  const f = fieldOf(s);
+  if (key.name === 'space' && !f.multiple) key = { name: 'text', text: ' ' };
+  const isWaiting = s.picks.some((p) => p.pending) || (!isText(f) && typed(s) !== '' && isStale(s) && !slot(s));
+  if (s.queue.length || (key.name === 'return' && isWaiting)) return enqueue(s, key);
+  return TYPING[key.name]?.(s, key.text ?? '') ?? s;
+}
+
+const lastOf = (text: string) => split(text).at(-1)?.g ?? '';
+const firstOf = (text: string) => split(text)[0]?.g ?? '';
+const withoutLast = (text: string) => text.slice(0, text.length - lastOf(text).length);
+const withoutFirst = (text: string) => text.slice(firstOf(text).length);
+
+/** What each key does where people type. */
+const TYPING: Record<string, (s: State, text: string) => State> = {
+  text: (s, text) => retype(s, s.before + text, s.after),
+  space: add,
+  return: accept,
+  up: (s) => nudge(s, 1),
+  down: (s) => nudge(s, -1),
+  left: (s) => (s.before ? retype(s, withoutLast(s.before), lastOf(s.before) + s.after) : back(s)),
+  right: (s) => retype(s, s.before + firstOf(s.after), withoutFirst(s.after)),
+  home: (s) => retype(s, '', typed(s)),
+  end: (s) => retype(s, typed(s), ''),
+  backspace: erase,
+  delete: (s) => retype(s, s.before, withoutFirst(s.after)),
+  word: (s) => retype(s, s.before.replace(/\S*\s*$/, ''), s.after),
+  clear: (s) => retype(s, '', ''),
+  retry: (s) => (s.error ? { ...s, resultsFor: null, error: undefined } : s),
+};
+
+/** Up and down change a number, and move through options. */
+function nudge(s: State, by: 1 | -1): State {
+  const f = fieldOf(s);
+  const change = KINDS[f.kind].nudge;
+  if (change) return retype(s, change(f, typed(s), by), '');
+  return isText(f) ? s : move(s, by > 0 ? -1 : 1);
+}
+
+function erase(s: State): State {
+  const f = fieldOf(s);
+  if (typed(s) || isText(f)) return s.before ? retype(s, withoutLast(s.before), s.after) : s;
+  if (isDate(f)) return s;
+  // Nothing typed: empty the slot first, then take words back out of the sentence.
+  return s.at >= 0 ? { ...s, at: -1 } : { ...s, picks: s.picks.slice(0, -1), problem: undefined };
+}
+
 /** Every query the current state still needs an answer for. */
 export function wanted(s: State): string[] {
   if (s.phase !== 'ask' || fieldOf(s).kind !== 'search') return [];

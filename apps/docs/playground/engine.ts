@@ -2,10 +2,11 @@
 // of the terminal. Bundled by `pnpm playground`, which replaces `node:util`.
 import { confirm, date, dateRange, number, password, search, select, specOf, text, type Answers, type FieldInput } from '../../../packages/prompts/src/fields.ts';
 import { clean } from '../../../packages/prompts/src/chars.ts';
-import { createPlayer, emptyList, fillFrom, type FlowContext, type Host } from '../../../packages/prompts/src/player.ts';
+import { emptyList, fillFrom, Player, type FlowContext, type Host } from '../../../packages/prompts/src/player.ts';
 import { initial, isLine, press, receive, settle, valuesOf, wanted, type Key, type State } from '../../../packages/prompts/src/state.ts';
 import { ACCENTS, styleFor, type Theme } from '../../../packages/prompts/src/style.ts';
-import { animate, createScene, createView, FOLD, startWork, type Scene } from '../../../packages/prompts/src/view.ts';
+import { animate, createScene, FOLD, startWork, type Scene } from '../../../packages/prompts/src/scene.ts';
+import { createView } from '../../../packages/prompts/src/view.ts';
 
 export { ACCENTS };
 export type Span = { text: string; color?: string; background?: string; bold?: boolean };
@@ -166,7 +167,7 @@ export function createSession(draw: (frame: Frame) => void, options: { example: 
   const chosen: Example = EXAMPLES[options.example];
   const wizard = 'flow' in chosen ? chosen : undefined;
   const example = 'flow' in chosen ? undefined : chosen;
-  let player: ReturnType<typeof createPlayer> | undefined;
+  let player: Player | undefined;
   let returned: Answers | undefined;
   let failed = false;
   let { cols } = options;
@@ -196,7 +197,7 @@ export function createSession(draw: (frame: Frame) => void, options: { example: 
 
   /** Runs a flow with the library's own player. */
   function play({ flow, done }: Wizard) {
-    const mine = createPlayer(flow, {
+    const mine: Player = new Player(flow, {
       get state() { return state; },
       // A flow that was started again may still have work under way.
       set state(next) { if (player === mine) state = next; },

@@ -1,4 +1,3 @@
-// Measuring and cleaning text.
 import { stripVTControlCharacters } from 'node:util';
 
 const WIDE =
@@ -25,7 +24,6 @@ export function clip(text: string, max: number, more = '…'): string {
   return out + more;
 }
 
-/** What went wrong, on one line. */
 export const messageOf = (error: unknown) => clean(error instanceof Error ? error.message : String(error));
 /** A log message as lines that are safe to print. */
 export const linesOf = (message: unknown) =>

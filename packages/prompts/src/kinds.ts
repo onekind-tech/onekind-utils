@@ -34,7 +34,6 @@ const parseText = (f: Spec, value: unknown): Parsed => (typeof value === 'string
 
 // With an exponent, because that is how JavaScript writes numbers such as 1e-7.
 const isNumeric = (text: string) => /^[+-]?(\d+\.?\d*|\.\d+)(e[+-]?\d+)?$/i.test(text);
-/** `007` is 7. */
 function tidyNumber(text: string): string {
   const word = text.trim();
   return isNumeric(word) ? String(Number(word)) : word;
@@ -111,9 +110,7 @@ export const KINDS: Record<Spec['kind'], Kind> = {
   },
 };
 
-/** Fields that take any text. */
 export const isText = (f: Spec) => !!KINDS[f.kind].tidy;
-/** Fields with something to type: everything except a plain single choice. */
 export const isTyping = (f: Spec) => isText(f) || f.kind === 'search' || isDate(f) || !!f.multiple;
 /** Fields that `empty` lets people skip. */
 export const isOptional = (f: Spec) => f.empty !== undefined && (isText(f) || isDate(f));
@@ -136,7 +133,6 @@ export function check(f: Spec, answer: Answer, answers: Answers): string | undef
   return Promise.resolve(verdict).then((v) => (v ? clean(v) : undefined), (e) => `could not check this: ${messageOf(e)}`);
 }
 
-// ── options ──────────────────────────────────────────────────────────────────
 export function toItem(option: Value | Option): Item {
   const o: Option = typeof option === 'object' ? option : { value: option };
   return { value: o.value, label: clean(o.label ?? String(o.value)), hint: clean(o.hint ?? ''), disabled: !!o.disabled };

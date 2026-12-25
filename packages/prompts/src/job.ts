@@ -9,7 +9,6 @@ export type WorkContext = {
   log: (message: string) => void;
   /** Report progress from 0 to 1. The sentence fills with colour to match. */
   progress: (fraction: number) => void;
-  /** Aborted on ctrl+c. */
   signal: AbortSignal;
 };
 /** For `progress` with a `total`. */

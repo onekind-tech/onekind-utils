@@ -6,8 +6,8 @@ import { clean, messageOf } from './chars.ts';
 import { toISO } from './dates.ts';
 import type { Answers, Spec, Value } from './fields.ts';
 import { flagName } from './flags.ts';
-import { quietContext, type Job, type Outcome, type WorkContext } from './job.ts';
-import { createPlayer } from './player.ts';
+import { quietContext, type CountContext, type Job, type Outcome } from './job.ts';
+import { Player } from './player.ts';
 import { check, isOptional, KINDS, matching, optionsOf, parse, toItem, type Answer, type Item } from './kinds.ts';
 import { describe, initial, valuesOf, type Given, type State } from './state.ts';
 
@@ -37,7 +37,6 @@ export function readAgentArgs(args: string[]): AgentInput {
   return { agent: (end < 0 ? args : args.slice(0, end)).includes('--agent'), yes: values.yes === true, answers: text(values.answers), query: text(values.query), completed: text(values.completed) };
 }
 
-// ── output ───────────────────────────────────────────────────────────────────
 /** `waiting` is a finished `ask` without work: its result is printed when the program ends. */
 let session: { printed: boolean; asked: boolean; waiting?: object; crash?: string } | undefined;
 export const isAgent = () => session !== undefined;
@@ -79,7 +78,6 @@ function leave(body: { status: string; [key: string]: unknown }): never {
   process.exit(body.status === 'invalid' || body.status === 'failed' ? 1 : 0);
 }
 
-// ── reading ──────────────────────────────────────────────────────────────────
 class Invalid extends Error {
   readonly key: string | null;
   readonly allowed: unknown[] | undefined;
@@ -131,7 +129,6 @@ export function prefill(input: AgentInput, fields?: Spec[]) {
   return { completed, over: (f: Spec, given: Given): Given => orExit(() => merge(f, given, answers)) };
 }
 
-// ── describing ───────────────────────────────────────────────────────────────
 const offer = ({ value, label, hint, disabled }: Item) => ({
   value, ...(label !== String(value) && { label }), ...(hint && { hint }), ...(disabled && { disabled }),
 });
@@ -182,7 +179,6 @@ function commandFor(fields: Spec[], answers: Answers, completed: Answers, args: 
   return [command ?? guess, ...[...args.filter((_, i) => !drop.has(i)), ...filled].map(quote)].join(' ');
 }
 
-// ── deciding ─────────────────────────────────────────────────────────────────
 async function lookUp(f: Spec, query: string, answers: Answers): Promise<Item[]> {
   try {
     return (await f.find!(query, { signal: new AbortController().signal, answers })).map(toItem);
@@ -218,133 +214,173 @@ function asJson(what: string, value: unknown): unknown {
   }
 }
 
-export async function runAgent(job: Job, given: (f: Spec) => Given, input: AgentInput, args: string[], options: AgentOptions): Promise<Outcome> {
+export function runAgent(job: Job, given: (f: Spec) => Given, input: AgentInput, args: string[], options: AgentOptions): Promise<Outcome> {
   reserveStdout();
   if (session!.asked) throw new Error('In agent mode a program can ask only once, because each run prints one result');
   session!.asked = true;
-  const { play } = job;
-  let state: State = initial(job.flow);
-  let completed: Answers = {};
-  let sent: Record<string, unknown> = {};
-  let queries: Record<string, unknown> = {};
+  const run = new AgentRun(job, given, input, args, options);
+  return job.play ? run.playFlow(job.play) : run.askSentence();
+}
+
+/** One call by an agent. Whatever is missing or wrong is printed, and ends the process. */
+class AgentRun {
+  #job: Job;
+  #given: (f: Spec) => Given;
+  #input: AgentInput;
+  #args: string[];
+  #options: AgentOptions;
+  #state: State;
+  /** What the agent sent, as objects. */
+  #answers: Record<string, unknown> = {};
+  #queries: Record<string, unknown> = {};
+  #completed: Answers = {};
+
+  constructor(job: Job, given: (f: Spec) => Given, input: AgentInput, args: string[], options: AgentOptions) {
+    this.#job = job;
+    this.#given = given;
+    this.#input = input;
+    this.#args = args;
+    this.#options = options;
+    this.#state = initial(job.flow);
+  }
+
+  async askSentence(): Promise<Outcome> {
+    const { flow: { fields }, work } = this.#job;
+    await this.#orRefuse(async () => {
+      this.#read(fields);
+      // All of them first, so that a password in `--answers` is refused before anything else happens.
+      const values = fields.map((f) => merge(f, this.#given(f), this.#answers));
+      for (const [i, f] of fields.entries()) {
+        const answer = await this.#settle(f, values[i]!);
+        this.#state = { ...this.#state, answers: this.#state.answers.with(i, answer) };
+      }
+    });
+    if (!this.#input.yes) this.#ready();
+    const answers = valuesOf(this.#state);
+    if (!work) {
+      session!.waiting = { status: 'done', ...this.#shared() };
+      return { answers, result: undefined };
+    }
+    return this.#done(await this.#perform((context) => work(answers as never, context)));
+  }
+
+  async playFlow({ body }: NonNullable<Job['play']>): Promise<Outcome> {
+    await this.#orRefuse(() => this.#read());
+    const getState = () => this.#state;
+    const setState = (next: State) => { this.#state = next; };
+    const player = new Player(body, {
+      get state() { return getState(); },
+      set state(next) { setState(next); },
+      completed: this.#completed,
+      fill: async (f, label) => ({ answer: await this.#orRefuse(() => this.#settle(f, merge(f, this.#given(f), this.#answers), label)) }),
+      // Every question was answered or has ended the process, so this can only be a review.
+      show: (next) => {
+        if (!this.#input.yes) this.#ready(next.flow.list!.current?.key);
+        setState({ ...next, phase: 'running' });
+        player.resume('review');
+      },
+      attempt: async ({ key, work }) => {
+        if (!this.#input.yes) this.#ready(key);
+        const result = await this.#perform(work, key);
+        this.#completed[key] = asJson(`The result of ${key}`, result) ?? null;
+        return { result };
+      },
+    });
+    return this.#done(await this.#orRefuse(() => player.start()));
+  }
+
+  /** A flow has no `fields`: it finds out as it goes which questions there are. */
+  #read(fields?: Spec[]) {
+    const { answers, query, completed } = this.#input;
+    this.#answers = readObject('--answers', answers, fields?.map((f) => f.key));
+    this.#queries = readObject('--query', query, fields?.filter((f) => f.kind === 'search').map((f) => f.key));
+    if (Object.keys(this.#queries).length > 1) throw new Invalid(null, '--query takes one field at a time');
+    if (!fields) this.#completed = readObject('--completed', completed);
+  }
+
+  /** The answer to a field. Without a good one, this prints what is needed and exits. */
+  async #settle(f: Spec, given: Strict, label?: string): Promise<Answer> {
+    if (Object.hasOwn(this.#queries, f.key)) return this.#lookUp(f, this.#queries[f.key], label);
+    if (isHuman(f) && !(f.kind === 'password' && given.value !== undefined)) return this.#askHuman(f, given, label);
+    const answers = valuesOf(this.#state);
+    const { answer, problem } = await accept(f, given, answers);
+    if (answer !== undefined) return answer;
+    // A default that does not fit is a question still to ask, and not the agent's mistake.
+    if (problem !== undefined && given.strict) throw new Invalid(f.key, problem, allowedFor(f, answers));
+    const found = f.kind === 'search' ? { query: '', items: await lookUp(f, '', answers) } : undefined;
+    return leave({ status: 'needs_input', field: describeField(f, answers, label, found), ...this.#shared() });
+  }
+
+  async #lookUp(f: Spec, query: unknown, label?: string): Promise<never> {
+    if (typeof query !== 'string') throw new Invalid(f.key, '--query needs text to search for');
+    if (f.kind !== 'search') throw new Invalid(f.key, '--query is only for search fields');
+    const answers = valuesOf(this.#state);
+    const items = await lookUp(f, query, answers);
+    return leave({ status: 'needs_input', field: describeField(f, answers, label, { query, items }), ...this.#shared(f.key) });
+  }
+
+  #askHuman(f: Spec, { strict }: Strict, label?: string): never {
+    if (strict && f.kind !== 'password') throw new Invalid(f.key, 'only a person can answer this. Leave it out to get a command for them');
+    const reply = this.#shared();
+    const { fields } = this.#state.flow;
+    const command = commandFor(this.#job.play ? [...fields, f] : fields, reply.answers, this.#completed, this.#args, this.#options.command);
+    return leave({ status: 'needs_human', field: describeField(f, valuesOf(this.#state), label), command, ...reply });
+  }
+
+  async #perform(work: (context: CountContext) => unknown, step?: string): Promise<unknown> {
+    const log: string[] = [];
+    const print = (line: string) => {
+      log.push(line);
+      process.stderr.write(`${line}\n`);
+    };
+    try {
+      return await work(quietContext(print));
+    } catch (error) {
+      return leave({ status: 'failed', ...(step !== undefined && { step }), error: messageOf(error), log: log.slice(-20), ...this.#shared() });
+    }
+  }
 
   /** What every reply includes. Passwords are never part of it. */
-  const shared = (current?: string) => {
-    const { fields } = state.flow;
-    const answers = valuesOf(state);
+  #shared(current?: string) {
+    const { fields } = this.#state.flow;
+    const answers = valuesOf(this.#state);
     for (const f of fields) {
       if (f.kind === 'password') delete answers[f.key];
       // Skipped, which JSON would leave out as if it had not been asked yet.
       else if (f.key in answers) answers[f.key] ??= null;
     }
-    if (!play) return { answers, sentence: describe(state, undefined, '…', '••••••••') };
-    const unused = Object.keys(sent).filter((key) => key !== current && !fields.some((f) => f.key === key));
+    if (!this.#job.play) return { answers, sentence: describe(this.#state, undefined, '…', '••••••••') };
+    const completed = this.#completed;
+    const unused = Object.keys(this.#answers).filter((key) => key !== current && !fields.some((f) => f.key === key));
     return { answers, ...(Object.keys(completed).length && { completed }), ...(unused.length && { unused }) };
-  };
-  const refuse = (error: unknown): never => {
-    if (!(error instanceof Invalid)) return leave({ status: 'failed', error: messageOf(error), ...shared() });
-    const { key, message: reason, allowed } = error;
-    return leave({ status: 'invalid', key, reason, ...(allowed && { allowed }), ...shared(key ?? undefined) });
-  };
-
-  /** The answer to a field. Without a good one, this prints what is needed and exits. */
-  async function settle(f: Spec, { value, problem, strict }: Strict, label?: string): Promise<Answer> {
-    const answers = valuesOf(state);
-    if (Object.hasOwn(queries, f.key)) {
-      const query = queries[f.key];
-      if (typeof query !== 'string') throw new Invalid(f.key, '--query needs text to search for');
-      if (f.kind !== 'search') throw new Invalid(f.key, '--query is only for search fields');
-      const items = await lookUp(f, query, answers);
-      leave({ status: 'needs_input', field: describeField(f, answers, label, { query, items }), ...shared(f.key) });
-    }
-    if (isHuman(f) && !(f.kind === 'password' && value !== undefined)) {
-      if (strict && f.kind !== 'password') throw new Invalid(f.key, 'only a person can answer this. Leave it out to get a command for them');
-      const reply = shared();
-      const fields = play ? [...state.flow.fields, f] : state.flow.fields;
-      leave({ status: 'needs_human', field: describeField(f, answers, label), command: commandFor(fields, reply.answers, completed, args, options.command), ...reply });
-    }
-    if (problem) throw new Invalid(f.key, problem, allowedFor(f, answers));
-    if (value !== undefined) {
-      const parsed = parse(f, value, answers);
-      let reason = 'problem' in parsed ? parsed.problem : undefined;
-      if ('answer' in parsed) {
-        const answer = f.kind === 'search' ? await verify(f, parsed.answer as Item[], answers) : parsed.answer;
-        reason = await check(f, answer, answers);
-        if (!reason) return answer;
-      }
-      // A default that does not fit is a question still to ask, and not the agent's mistake.
-      if (strict) throw new Invalid(f.key, reason!, allowedFor(f, answers));
-    }
-    const found = f.kind === 'search' ? { query: '', items: await lookUp(f, '', answers) } : undefined;
-    return leave({ status: 'needs_input', field: describeField(f, answers, label, found), ...shared() });
   }
 
-  async function perform(work: (context: WorkContext & { advance: () => void }) => unknown, step?: string): Promise<unknown> {
-    const log: string[] = [];
+  #ready = (step?: string): never => leave({ status: 'ready', ...(step !== undefined && { step }), ...this.#shared() });
+
+  #done(result: unknown): Outcome {
+    print({ status: 'done', result: asJson('The result', result), ...this.#shared() });
+    return { answers: valuesOf(this.#state), result };
+  }
+
+  /** Errors end the process with a reply that says what was wrong. */
+  async #orRefuse<T>(read: () => T | Promise<T>): Promise<T> {
     try {
-      return await work(quietContext((line) => {
-        log.push(line);
-        process.stderr.write(`${line}\n`);
-      }));
+      return await read();
     } catch (error) {
-      return leave({ status: 'failed', ...(step !== undefined && { step }), error: messageOf(error), log: log.slice(-20), ...shared() });
+      if (!(error instanceof Invalid)) return leave({ status: 'failed', error: messageOf(error), ...this.#shared() });
+      const { key, message: reason, allowed } = error;
+      return leave({ status: 'invalid', key, reason, ...(allowed && { allowed }), ...this.#shared(key ?? undefined) });
     }
   }
+}
 
-  try {
-    const { fields } = job.flow;
-    sent = readObject('--answers', input.answers, play ? undefined : fields.map((f) => f.key));
-    queries = readObject('--query', input.query, play ? undefined : fields.filter((f) => f.kind === 'search').map((f) => f.key));
-    if (Object.keys(queries).length > 1) throw new Invalid(null, '--query takes one field at a time');
-    if (play) completed = readObject('--completed', input.completed);
-    // All of them first, so that a password in `--answers` is refused before anything else happens.
-    const values = fields.map((f) => merge(f, given(f), sent));
-    for (const [i, f] of fields.entries()) {
-      const answer = await settle(f, values[i]!);
-      state = { ...state, answers: state.answers.map((a, j) => (j === i ? answer : a)) };
-    }
-  } catch (error) {
-    refuse(error);
-  }
-
-  if (play) {
-    const ready = (step?: string) => leave({ status: 'ready', ...(step !== undefined && { step }), ...shared() });
-    const player = createPlayer(play.body, {
-      get state() { return state; },
-      set state(next) { state = next; },
-      get completed() { return completed; },
-      fill: async (f, label) => {
-        try {
-          return { answer: await settle(f, merge(f, given(f), sent), label) };
-        } catch (error) {
-          return refuse(error);
-        }
-      },
-      // Every question was answered or has ended the process, so this can only be a review.
-      show(next) {
-        if (!input.yes) ready(next.flow.list!.current?.key);
-        state = { ...next, phase: 'running' };
-        player.resume('review');
-      },
-      async attempt({ key, work }) {
-        if (!input.yes) ready(key);
-        const result = await perform(work, key);
-        completed = { ...completed, [key]: asJson(`The result of ${key}`, result) ?? null };
-        return { result };
-      },
-    });
-    const result = await player.start().catch(refuse);
-    print({ status: 'done', result: asJson('The result', result), ...shared() });
-    return { answers: valuesOf(state), result };
-  }
-
-  if (!input.yes) leave({ status: 'ready', ...shared() });
-  const answers = valuesOf(state);
-  if (!job.work) {
-    session!.waiting = { status: 'done', ...shared() };
-    return { answers, result: undefined };
-  }
-  const result = await perform((context) => job.work!(answers as never, context));
-  print({ status: 'done', result: asJson('The result', result), ...shared() });
-  return { answers, result };
+/** Reads and validates an answer. With neither an answer nor a problem, there was nothing to read. */
+async function accept(f: Spec, { value, problem }: Strict, answers: Answers): Promise<{ answer?: Answer; problem?: string }> {
+  if (problem) throw new Invalid(f.key, problem, allowedFor(f, answers));
+  if (value === undefined) return {};
+  const parsed = parse(f, value, answers);
+  if ('problem' in parsed) return parsed;
+  const answer = f.kind === 'search' ? await verify(f, parsed.answer as Item[], answers) : parsed.answer;
+  const reason = await check(f, answer, answers);
+  return reason ? { problem: reason } : { answer };
 }
