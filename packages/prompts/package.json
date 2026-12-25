@@ -1,7 +1,6 @@
 {
   "name": "@onekind/prompts",
-  "version": "0.0.0",
-  "private": true,
+  "version": "0.0.1",
   "description": "Command-line prompts where the wizard is a sentence.",
   "keywords": [
     "cli",
