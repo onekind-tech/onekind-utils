@@ -60,7 +60,13 @@ export async function start(fixture: string, { args = [], cols = 80, rows = 24, 
       }
     },
     async type(...keys: string[]) {
-      for (const k of keys) { child.write(k); await sleep(60); }
+      for (const k of keys) {
+        const before = raw.length;
+        child.write(k);
+        await sleep(60);
+        // A busy machine can take longer. Some keys change nothing, so this does not wait for ever.
+        for (const end = Date.now() + 300; raw.length === before && exitCode === undefined && Date.now() < end;) await sleep(10);
+      }
     },
     async exit() { await t.until(() => exitCode !== undefined); await sleep(50); return exitCode; },
     async resize(c: number, r = rows) { term.resize(c, r); child.resize(c, r); await sleep(200); },
