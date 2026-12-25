@@ -57,10 +57,11 @@ export async function start(fixture: string, { args = [], cols = 80, rows = 24, 
     async exit() { await t.until(() => exitCode !== undefined); await sleep(50); return exitCode; },
     async resize(c: number, r = rows) { term.resize(c, r); child.resize(c, r); await sleep(200); },
     // Only once: on Windows a second time frees the same handle again, which crashes the test process.
-    kill() {
+    async kill() {
       if (killed || exitCode !== undefined) return;
       killed = true;
       child.kill(process.platform === 'win32' ? undefined : 'SIGKILL');
+      for (const end = Date.now() + 3000; exitCode === undefined && Date.now() < end;) await sleep(10);
     },
   };
   if (until) await t.until(until);

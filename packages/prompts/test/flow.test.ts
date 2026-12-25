@@ -81,7 +81,7 @@ test('typing ahead reaches the next questions, but never confirms a review', asy
   t = await start('setup');
   t.child.write('\r\r\r\r\r');
   await t.until('enter run');
-  t.kill();
+  await t.kill();
   t = await start('slowcode');
   t.child.write('one\rtwo');
   await t.until(/b +▐two▌/);

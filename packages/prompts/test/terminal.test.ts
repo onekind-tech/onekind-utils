@@ -343,7 +343,7 @@ test('no colour, no unicode', async () => {
   t = await start('app', { env: { NO_COLOR: '1' } });
   assert.doesNotMatch(t.raw(), /\x1b\[[\d;]*[34]8;/);
   assert.match(t.screen(), /‹TypeScript›/);
-  t.kill();
+  await t.kill();
   if (process.platform === 'win32') return; // LANG means nothing there
   t = await start('app', { env: { LANG: 'C', NO_COLOR: '1' } });
   await t.type(KEY.enter, 'zo');
@@ -359,6 +359,7 @@ test('a light background is detected, and the reply is not taken as typing', asy
   t.child.write('ff/ffff\x07');
   await sleep(100);
   assert.match(t.screen(), /Hello ▐name…▌/);
+  if (process.platform === 'win32') return; // the test's console keeps the reply to itself
   assert.match(t.raw().slice(before), /48;2;218;218;218/);
 });
 
@@ -435,7 +436,7 @@ test('async validation also covers answers from flags, before anything is accept
 test('console output during work stays, above the prompt', async () => {
   t = await start('noisy', { args: ['--lang=typescript', '--packages=zod', '--target=none'] });
   await t.type(KEY.enter);
-  await t.until('a warning');
+  await t.until(/a warning\n[^]*Create a/);
   assert.equal(count('Create a'), 1, t.screen());
   await t.exit();
   assert.match(t.screen(), /^from a library\na warning\nno newline\n✓ Create a TypeScript app with zod, deployed nowhere   \d\.\ds\nafter 7$/);
@@ -485,8 +486,11 @@ test('spinner', async () => {
 test('progress', async () => {
   t = await start('progress', { until: '50%' });
   assert.match(t.screen(), /^\S Uploading  ━{14}─{14}  50%  2\/4  0\.\ds$/);
-  await t.resize(30);
-  assert.equal(count('Uploading'), 1, t.screen());
+  // Not on Windows, where the test's console leaves the old line behind.
+  if (process.platform !== 'win32') {
+    await t.resize(30);
+    assert.equal(count('Uploading'), 1, t.screen());
+  }
   await t.exit();
   assert.match(t.screen(), /^✓ Uploaded   \d\.\ds$/);
 });
