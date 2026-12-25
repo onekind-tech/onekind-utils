@@ -7,7 +7,7 @@ From the root of the repository:
 | Command | Does |
 |---|---|
 | `pnpm docs:dev` | Starts the site at http://localhost:3000 |
-| `pnpm docs:build` | Builds it, and type-checks every TypeScript sample against the package |
+| `pnpm docs:build` | Builds it into plain files, and type-checks every TypeScript sample against the package |
 
 | Path | What |
 |---|---|
@@ -22,8 +22,4 @@ From the root of the repository:
 1. Add the package to `dependencies` in `package.json` as `workspace:*`, so that samples are checked against it.
 2. Create `content/docs/<package>` with an `index.mdx` and a `meta.json`: `title`, `description`, `icon` (a [Lucide](https://lucide.dev/icons) name), `"root": true` and `pages`. It then appears in the package switcher.
 
-`/` and `/docs` open the package named in `next.config.mjs`.
-
-## Address
-
-The site's address is `https://docs.onekind.tech`, set in `lib/shared.ts`. Link previews use it.
+`/` and `/docs` open the package named in `public/_redirects` and `next.config.mjs`.

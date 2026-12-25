@@ -9,6 +9,7 @@
 /coverage
 /.next/
 /out/
+/.wrangler/
 /build
 *.tsbuildinfo
 

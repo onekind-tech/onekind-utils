@@ -5,9 +5,10 @@
   "type": "module",
   "scripts": {
     "playground": "esbuild playground/engine.ts --bundle --minify --format=esm --target=es2022 --alias:node:util=./playground/node-util.ts --define:process.platform='\"linux\"' --outfile=playground/engine.generated.js",
-    "build": "pnpm run playground && next build",
+    "build": "pnpm run playground && next build && node -e \"fs.cpSync('out/llms.mdx', 'out', { recursive: true })\"",
     "dev": "pnpm run playground && next dev",
-    "start": "next start",
+    "preview": "pnpm dlx wrangler@4.129.0 dev",
+    "deploy": "pnpm dlx wrangler@4.129.0 deploy",
     "types:check": "pnpm run playground && next typegen && tsc --noEmit"
   },
   "dependencies": {

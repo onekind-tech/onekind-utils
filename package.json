@@ -15,6 +15,8 @@
     "release": "pnpm typecheck && pnpm test && pnpm -r publish",
     "docs:dev": "pnpm build && pnpm --filter @onekind/docs run dev",
     "docs:build": "pnpm build && pnpm --filter @onekind/docs run build",
+    "docs:preview": "pnpm docs:build && pnpm --filter @onekind/docs run preview",
+    "docs:deploy": "pnpm docs:build && pnpm --filter @onekind/docs run deploy",
     "demo": "pnpm -s build && pnpm -s --filter @onekind/prompts-demo run create",
     "demo:inputs": "pnpm -s build && pnpm -s --filter @onekind/prompts-demo run inputs",
     "demo:export": "pnpm -s build && pnpm -s --filter @onekind/prompts-demo run export",

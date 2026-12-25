@@ -1,27 +1,17 @@
 import { createMDX } from 'fumadocs-mdx/next';
 
 const withMDX = createMDX();
+const shared = { reactStrictMode: true, agentRules: false, serverExternalPackages: ['typescript'] };
 
-/** @type {import('next').NextConfig} */
-const config = {
-  reactStrictMode: true,
+/** What the built site gets from `public/_redirects` and from the copy in the `build` script. */
+const development = {
   async redirects() {
-    // the package that opens first
     return ['/', '/docs'].map((source) => ({ source, destination: '/docs/prompts', permanent: false }));
   },
   async rewrites() {
-    return [
-      {
-        source: '/docs/:path*.md',
-        destination: '/llms.mdx/docs/:path*.md',
-      },
-      {
-        source: '/docs/:path*.txt',
-        destination: '/llms.mdx/docs/:path*.txt',
-      },
-    ];
+    return ['md', 'txt'].map((type) => ({ source: `/docs/:path*.${type}`, destination: `/llms.mdx/docs/:path*.${type}` }));
   },
-  serverExternalPackages: ['typescript'],
 };
 
-export default withMDX(config);
+/** The site is built into plain files, in `out`. */
+export default withMDX(process.env.NODE_ENV === 'production' ? { ...shared, output: 'export', images: { unoptimized: true } } : { ...shared, ...development });

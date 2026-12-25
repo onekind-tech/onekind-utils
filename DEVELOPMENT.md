@@ -23,8 +23,6 @@ Run them from the root. They cover every package that defines the script.
 | `pnpm build` | Compiles each package to `dist` |
 | `pnpm typecheck` | Checks types, including type-level tests |
 | `pnpm test` | Runs all tests |
-| `pnpm release:check` | Runs every check, then shows what a release would publish |
-| `pnpm release` | Publishes every package whose version is new. See [Publishing](#publishing) |
 | `pnpm docs:dev` | Starts the [documentation site](apps/docs) |
 | `pnpm docs:build` | Builds it, and type-checks its samples |
 | `pnpm demo` | Prompts demo: create an app |
@@ -46,19 +44,12 @@ Demos take flags too: `pnpm demo --lang javascript --packages hono,zod`. Agents 
 
 Root scripts pick it up without further setup.
 
-## Publishing
-
-1. For a package's first release, remove `"private": true` from its `package.json`.
-2. Raise its `version`, and commit.
-3. Run `pnpm release:check` and read the list of files.
-4. Run `npm login` once, then `pnpm release`. Packages that are private, or whose version is already on npm, are skipped.
-
 ## Conventions
 
 - Strict TypeScript, ESM only, Node 20 or later. Shared compiler settings live in `tsconfig.base.json`.
 - Keep runtime dependencies near zero, and explain each one in the package's README.
 - Tools used by every package (TypeScript, the test runner's loader) are installed at the root. Anything a package needs at runtime goes in its own `package.json`.
-- Packages are versioned separately. All are marked `private` until their first release, so nothing is published by accident.
+- Packages are versioned separately.
 - If one package uses another, add it as `workspace:*`, and pnpm builds them in the right order.
 
 ## How each package is built
