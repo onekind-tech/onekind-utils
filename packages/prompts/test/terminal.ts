@@ -4,6 +4,7 @@ import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
+import unicode from '@xterm/addon-unicode11';
 import xterm from '@xterm/headless';
 import pty from 'node-pty';
 
@@ -24,17 +25,24 @@ export const KEY = {
 type Options = { args?: string[]; cols?: number; rows?: number; env?: Record<string, string>; until?: string };
 
 export async function start(fixture: string, { args = [], cols = 80, rows = 24, env = {}, until = 'enter' }: Options = {}) {
-  const term = new xterm.Terminal({ cols, rows, allowProposedApi: true });
+  const isWindows = process.platform === 'win32';
+  const term = new xterm.Terminal({ cols, rows, allowProposedApi: true, ...isWindows && { windowsPty: { backend: 'conpty', buildNumber: 26100 } } });
+  // Emoji are two columns wide, as in terminals today.
+  term.loadAddon(new unicode.Unicode11Addon());
+  term.unicode.activeVersion = '11';
   // With CI set, Node reports a terminal without colour, and the prompt then draws other symbols.
   const { NO_COLOR, FORCE_COLOR, ACCESSIBLE, CI, ...inherited } = process.env;
   const child = pty.spawn(process.execPath, ['--import', 'tsx', fixtures, fixture, ...args], {
     name: 'xterm-256color', cols, rows, cwd: dirname(fixtures),
+    // The console of Windows Terminal, rather than the older one inside Windows.
+    useConptyDll: isWindows,
     env: { ...inherited, TERM: 'xterm-256color', COLORTERM: 'truecolor', LANG: 'en_US.UTF-8', LC_ALL: '', LC_CTYPE: '', ...env } as Record<string, string>,
   });
   let raw = '';
   let killed = false;
   let exitCode: number | undefined;
   child.onData((data) => { raw += data; term.write(data); });
+  if (isWindows) term.onData((reply) => child.write(reply)); // that console asks the terminal what it can do
   child.onExit((e) => { exitCode = e.exitCode; });
 
   const screen = () => {
@@ -60,7 +68,7 @@ export async function start(fixture: string, { args = [], cols = 80, rows = 24, 
     async kill() {
       if (killed || exitCode !== undefined) return;
       killed = true;
-      child.kill(process.platform === 'win32' ? undefined : 'SIGKILL');
+      child.kill(isWindows ? undefined : 'SIGKILL');
       for (const end = Date.now() + 3000; exitCode === undefined && Date.now() < end;) await sleep(10);
     },
   };

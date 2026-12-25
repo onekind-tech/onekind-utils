@@ -107,8 +107,7 @@ test('resizing mid-prompt leaves one intact frame', async () => {
 
 test('wide characters keep the cursor in the right column', async () => {
   t = await start('one');
-  // Windows redraws the screen itself, and the test's terminal takes an emoji to be one column wide.
-  await t.type('日本', process.platform === 'win32' ? '語' : '👍');
+  await t.type('日本', '👍');
   assert.equal(t.term.buffer.active.cursorX, '  Hello ▐'.length + 6);
 });
 
@@ -359,7 +358,6 @@ test('a light background is detected, and the reply is not taken as typing', asy
   t.child.write('ff/ffff\x07');
   await sleep(100);
   assert.match(t.screen(), /Hello ▐name…▌/);
-  if (process.platform === 'win32') return; // the test's console keeps the reply to itself
   assert.match(t.raw().slice(before), /48;2;218;218;218/);
 });
 
@@ -486,11 +484,8 @@ test('spinner', async () => {
 test('progress', async () => {
   t = await start('progress', { until: '50%' });
   assert.match(t.screen(), /^\S Uploading  ━{14}─{14}  50%  2\/4  0\.\ds$/);
-  // Not on Windows, where the test's console leaves the old line behind.
-  if (process.platform !== 'win32') {
-    await t.resize(30);
-    assert.equal(count('Uploading'), 1, t.screen());
-  }
+  await t.resize(30);
+  assert.equal(count('Uploading'), 1, t.screen());
   await t.exit();
   assert.match(t.screen(), /^✓ Uploaded   \d\.\ds$/);
 });
