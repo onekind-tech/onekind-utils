@@ -43,6 +43,6 @@
     "prepack": "pnpm run build",
     "build": "tsc -p tsconfig.build.json",
     "typecheck": "tsc -p .",
-    "test": "node --import tsx --test test/*.test.ts"
+    "test": "node --import tsx --test --test-force-exit test/*.test.ts"
   }
 }

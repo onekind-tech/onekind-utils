@@ -29,7 +29,7 @@ export async function start(fixture: string, { args = [], cols = 80, rows = 24, 
   const { NO_COLOR, FORCE_COLOR, ACCESSIBLE, CI, ...inherited } = process.env;
   const child = pty.spawn(process.execPath, ['--import', 'tsx', fixtures, fixture, ...args], {
     name: 'xterm-256color', cols, rows, cwd: dirname(fixtures),
-    env: { ...inherited, TERM: 'xterm-256color', COLORTERM: 'truecolor', LANG: 'en_US.UTF-8', LC_ALL: '', ...env } as Record<string, string>,
+    env: { ...inherited, TERM: 'xterm-256color', COLORTERM: 'truecolor', LANG: 'en_US.UTF-8', LC_ALL: '', LC_CTYPE: '', ...env } as Record<string, string>,
   });
   let raw = '';
   let exitCode: number | undefined;
