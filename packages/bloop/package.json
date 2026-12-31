@@ -4,14 +4,19 @@
   "description": "Animated 3D characters for React and for any page, with configurable colours, materials, faces and text.",
   "keywords": [
     "react",
+    "react-component",
     "web-component",
+    "custom-elements",
     "three",
     "threejs",
-    "avatar",
-    "character",
-    "mascot",
+    "webgl",
     "3d",
-    "animation"
+    "character",
+    "avatar",
+    "mascot",
+    "animation",
+    "shader",
+    "procedural"
   ],
   "license": "MIT",
   "repository": {
