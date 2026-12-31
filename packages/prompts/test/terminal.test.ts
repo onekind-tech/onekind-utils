@@ -17,7 +17,7 @@ function assertRestored() {
 
 test('answers, goes back, edits in place, and returns the answers', async () => {
   t = await start('app');
-  assert.match(t.screen(), /Create a ▐TypeScript▌$/m);
+  await t.until(/Create a ▐TypeScript▌$/m);
   await t.type(KEY.enter);
   await t.until('about hono');
   await t.type(KEY.down, ' ');
@@ -26,11 +26,11 @@ test('answers, goes back, edits in place, and returns the answers', async () => 
   await t.type(KEY.enter);
   await t.until('enter confirm');
   await t.type(KEY.left, KEY.left, KEY.left, KEY.down);
-  assert.match(t.screen(), /Create a ▐JavaScript▌ app with hono, pino and zod, deployed to Vercel/);
+  await t.until(/Create a ▐JavaScript▌ app with hono, pino and zod, deployed to Vercel/);
   await t.type(KEY.enter, KEY.enter);
   assert.equal(await t.exit(), 0);
-  assert.match(t.screen(), /^✓ Create a JavaScript app with hono, pino and zod, deployed to Vercel\nGOT /);
-  assert.match(t.screen(), /"packages":\["hono","pino","zod"\]/);
+  await t.until(/^✓ Create a JavaScript app with hono, pino and zod, deployed to Vercel\nGOT /);
+  await t.until(/"packages":\["hono","pino","zod"\]/);
   // The line that stays is not caught halfway through its animation: only answers are coloured.
   const line = t.term.buffer.active.getLine(0)!;
   const at = line.translateToString().indexOf(' app with ');
@@ -51,19 +51,19 @@ test('a pick that matches nothing is taken back, with a reason', async () => {
   await t.type(KEY.enter);
   t.child.write('nope \r');
   await t.until('nothing matches “nope”');
-  assert.match(t.screen(), /app with ▐packages…▌/);
+  await t.until(/app with ▐packages…▌/);
 });
 
 test('left moves through the query before it goes back; esc goes back at once', async () => {
   t = await start('app');
   await t.type(KEY.enter, 'q', 'q', KEY.left, KEY.left);
-  assert.match(t.screen(), /with ▐qq/);
+  await t.until(/with ▐qq/);
   await t.type(KEY.left);
-  assert.match(t.screen(), /▐TypeScript▌/);
+  await t.until(/▐TypeScript▌/);
   await t.type(KEY.enter, KEY.esc);
   await t.until('▐TypeScript▌', 300);
   await t.type(KEY.enter, KEY.shiftTab);
-  assert.match(t.screen(), /▐TypeScript▌/);
+  await t.until(/▐TypeScript▌/);
 });
 
 test('an arrow key split across two reads is not an esc', async () => {
@@ -78,20 +78,20 @@ test('a failed search offers a retry, and a dead end is refused', async () => {
   t = await start('app');
   await t.type(KEY.enter, 'error');
   await t.until('did not respond');
-  assert.match(t.screen(), /ctrl\+r retry/);
+  await t.until(/ctrl\+r retry/);
   await t.type(KEY.ctrlR);
   await t.until('nothing matches');
   await t.type(KEY.enter);
-  assert.match(t.screen(), /▐error▌/);
+  await t.until(/▐error▌/);
 });
 
 test('a multi-line paste stays in the field and accepts nothing', async () => {
   t = await start('one');
   await t.type('\x1b[200~two\r\nlines\n\x1b[201~');
-  assert.match(t.screen(), /Hello ▐two lines▌/);
+  await t.until(/Hello ▐two lines▌/);
   await t.type(KEY.enter);
   await t.exit();
-  assert.match(t.screen(), /GOT {"name":"two lines"}/);
+  await t.until(/GOT {"name":"two lines"}/);
 });
 
 test('resizing mid-prompt leaves one intact frame', async () => {
@@ -113,87 +113,87 @@ test('wide characters keep the cursor in the right column', async () => {
 
 test('tab shows more options, and less again', async () => {
   t = await start('long', { rows: 40 });
-  assert.match(t.screen(), /item 1 +unavailable/);
-  assert.match(t.screen(), /tab show 25 more/);
+  await t.until(/item 1 +unavailable/);
+  await t.until(/tab show 25 more/);
   assert.doesNotMatch(t.screen(), /item 9/);
   await t.type(KEY.tab);
-  assert.match(t.screen(), /item 29/);
+  await t.until(/item 29/);
   await t.type(KEY.tab);
   assert.doesNotMatch(t.screen(), /item 9/);
   await t.type(KEY.down); // steps over the unavailable one
-  assert.match(t.screen(), /▐item 2▌/);
+  await t.until(/▐item 2▌/);
 });
 
 test('a list taller than the screen fits', async () => {
   t = await start('long', { rows: 10 });
   await t.type(KEY.tab, KEY.down, KEY.down);
   assert.equal(count('Pick'), 1);
-  assert.match(t.screen(), /▐item 3▌/);
+  await t.until(/▐item 3▌/);
 });
 
 test('tab spells out a shortened list in the review', async () => {
   t = await start('app', { args: ['--lang=typescript', '--packages=a,b,c,d,e', '--target', 'none'] });
-  assert.match(t.screen(), /a, b and 3 more/);
+  await t.until(/a, b and 3 more/);
   await t.type(KEY.tab);
-  assert.match(t.screen(), /a, b, c, d and e/);
+  await t.until(/a, b, c, d and e/);
 });
 
 test('flags fill fields in advance and can still be edited', async () => {
   t = await start('app', { args: ['--lang', 'javascript', '--packages', 'zod', '--target', 'none', '--unrelated'] });
-  assert.match(t.screen(), /Create a JavaScript app with zod, deployed nowhere/);
-  assert.match(t.screen(), /JavaScript: --lang/);
-  assert.match(t.screen(), /enter confirm/);
+  await t.until(/Create a JavaScript app with zod, deployed nowhere/);
+  await t.until(/JavaScript: --lang/);
+  await t.until(/enter confirm/);
   await t.type(KEY.left);
-  assert.match(t.screen(), /▐nowhere▌/);
+  await t.until(/▐nowhere▌/);
 });
 
 test('an invalid flag asks the question and says why', async () => {
   t = await start('app', { args: ['--lang', 'cobol'] });
-  assert.match(t.screen(), /▐TypeScript▌/);
-  assert.match(t.screen(), /! --lang: “cobol” is not one of TypeScript, JavaScript/);
+  await t.until(/▐TypeScript▌/);
+  await t.until(/! --lang: “cobol” is not one of TypeScript, JavaScript/);
 });
 
 test('defaults open on the review with their source', async () => {
   t = await start('sourced');
-  assert.match(t.screen(), /ts: found tsconfig\.json/);
+  await t.until(/ts: found tsconfig\.json/);
   await t.type(KEY.enter);
   await t.exit();
-  assert.match(t.screen(), /GOT {"lang":"ts"}/);
+  await t.until(/GOT {"lang":"ts"}/);
 });
 
 test('text, yes/no and password; the password is never printed', async () => {
   t = await start('inputs');
   await t.type('My Lib', KEY.enter);
-  assert.match(t.screen(), /! use lowercase/);
+  await t.until(/! use lowercase/);
   await t.type(KEY.ctrlU, 'my-lib');
   assert.doesNotMatch(t.screen(), /! use/); // gone once valid, before enter
   await t.type(KEY.enter, 'n', KEY.enter, 'hunter2');
-  assert.match(t.screen(), /untagged using ▐•{7}▌/);
+  await t.until(/untagged using ▐•{7}▌/);
   await t.type(KEY.enter);
-  assert.match(t.screen(), /using •{8}$/m);
+  await t.until(/using •{8}$/m);
   assert.doesNotMatch(t.raw(), /hunter/);
 });
 
 test('changing an earlier answer clears a later one that no longer fits', async () => {
   t = await start('branch', { args: ['--lang=ts', '--tool=tsc', '--dir=src'] });
   await t.type(KEY.esc, KEY.esc, KEY.esc, KEY.down, KEY.enter);
-  assert.match(t.screen(), /Use js with ▐esbuild▌/);
-  assert.match(t.screen(), /! tsc no longer fits/);
+  await t.until(/Use js with ▐esbuild▌/);
+  await t.until(/! tsc no longer fits/);
   await t.type(KEY.enter);
-  assert.match(t.screen(), /Use js with esbuild in src$/m); // straight back to the review: src was kept
+  await t.until(/Use js with esbuild in src$/m); // straight back to the review: src was kept
 });
 
 test('work shows progress and its log, then folds to one line', async () => {
   t = await start('work', { args: ['--lang=typescript', '--packages=', '--target=none'] });
-  assert.match(t.screen(), /with no packages/);
+  await t.until(/with no packages/);
   await t.type(KEY.enter);
   await t.until('second line');
-  assert.match(t.screen(), /Creating a TypeScript app/);
-  assert.match(t.screen(), /50%/);
+  await t.until(/Creating a TypeScript app/);
+  await t.until(/50%/);
   await t.type(KEY.tab);
-  assert.match(t.screen(), /first line/);
+  await t.until(/first line/);
   await t.exit();
-  assert.match(t.screen(), /^✓ Created a TypeScript app with no packages, deployed nowhere   \d\.\ds$/);
+  await t.until(/^✓ Created a TypeScript app with no packages, deployed nowhere   \d\.\ds$/);
   assertRestored();
 });
 
@@ -201,12 +201,12 @@ test('failed work keeps the sentence, shows the log, and can be retried', async 
   t = await start('fail', { args: ['--lang=typescript', '--packages=zod', '--target=none'] });
   await t.type(KEY.enter);
   await t.until('disk full');
-  assert.match(t.screen(), /✗ Create a TypeScript app with zod/);
-  assert.match(t.screen(), /contacting server/);
-  assert.match(t.screen(), /enter retry   ctrl\+c quit/);
+  await t.until(/✗ Create a TypeScript app with zod/);
+  await t.until(/contacting server/);
+  await t.until(/enter retry   ctrl\+c quit/);
   await t.type(KEY.enter);
   await t.exit();
-  assert.match(t.screen(), /^✓ Made a TypeScript app v2 /);
+  await t.until(/^✓ Made a TypeScript app v2 /);
   // Words in braces keep the colour of the sentence; the rest is plain.
   const line = t.term.buffer.active.getLine(0)!;
   const isPlain = (word: string) => line.getCell(line.translateToString().indexOf(word))!.isFgDefault();
@@ -242,19 +242,19 @@ test('ctrl+c can throw instead of exiting', async () => {
   t = await start('cancel');
   await t.type(KEY.ctrlC);
   assert.equal(await t.exit(), 0);
-  assert.match(t.screen(), /CAUGHT true/);
+  await t.until(/CAUGHT true/);
 });
 
 test('a crash, an author error and a signal all restore the terminal', async () => {
   t = await start('crash');
   assert.equal(await t.exit(), 1);
-  assert.match(t.screen(), /boom/);
+  await t.until(/boom/);
   assertRestored();
 
   t = await start('badvalidate');
   await t.type('x', KEY.enter);
   assert.equal(await t.exit(), 1);
-  assert.match(t.screen(), /author bug/);
+  await t.until(/author bug/);
   assertRestored();
 
   if (process.platform === 'win32') return; // no signals there
@@ -270,22 +270,22 @@ test('two prompts in a row, and one question skips the review', async () => {
   await t.until('Second');
   await t.type('y', KEY.enter);
   assert.equal(await t.exit(), 0);
-  assert.match(t.screen(), /GOT {"a":"x"}\n✓ Second y\nGOT {"b":"y"}/);
+  await t.until(/GOT {"a":"x"}\n✓ Second y\nGOT {"b":"y"}/);
 });
 
 test('numbers', async () => {
   t = await start('port');
-  assert.match(t.screen(), /1 to 65535/);
-  assert.match(t.screen(), /↑↓ change/);
+  await t.until(/1 to 65535/);
+  await t.until(/↑↓ change/);
   await t.type('99999', KEY.enter);
-  assert.match(t.screen(), /! use 1 to 65535/);
+  await t.until(/! use 1 to 65535/);
   await t.type(KEY.backspace, KEY.up);
-  assert.match(t.screen(), /▐10000▌/);
+  await t.until(/▐10000▌/);
   await t.type(KEY.enter, '0.1', KEY.up, KEY.up, KEY.enter);
   await t.until('port 10000 with 0.3');
   await t.type(KEY.enter);
   await t.exit();
-  assert.match(t.screen(), /GOT {"port":10000,"ratio":0.3}/);
+  await t.until(/GOT {"port":10000,"ratio":0.3}/);
 
   t = await start('port', { env: { ACCESSIBLE: '1' }, until: 'port:' });
   await t.type('0\r');
@@ -296,28 +296,28 @@ test('numbers', async () => {
   await t.until('Press enter');
   await t.type('\r');
   await t.exit();
-  assert.match(t.screen(), /GOT {"port":80,"ratio":0.5}/);
+  await t.until(/GOT {"port":80,"ratio":0.5}/);
 });
 
 test('the text cursor moves both ways', async () => {
   t = await start('one');
   await t.type('ac', KEY.left, 'b', KEY.right, 'd');
-  assert.match(t.screen(), /▐abcd▌/);
+  await t.until(/▐abcd▌/);
 });
 
 test('optional answers', async () => {
   t = await start('optional');
-  assert.match(t.screen(), /Export ▐all▌/);
-  assert.match(t.screen(), /enter skip/);
+  await t.until(/Export ▐all▌/);
+  await t.until(/enter skip/);
   await t.type(KEY.enter);
-  assert.match(t.screen(), /▐ever▌\n +the last 7 days/);
+  await t.until(/▐ever▌\n +the last 7 days/);
   await t.type(KEY.enter);
-  assert.match(t.screen(), /yesterday\n.*▐whenever▌\n.*today/);
+  await t.until(/yesterday\n.*▐whenever▌\n.*today/);
   await t.type(KEY.enter);
   await t.until('Export all orders ever due whenever');
   await t.type(KEY.enter);
   await t.exit();
-  assert.match(t.screen(), /GOT {}/);
+  await t.until(/GOT {}/);
 
   t = await start('optional', { env: { ACCESSIBLE: '1' }, until: 'enter for all' });
   await t.type('\r');
@@ -328,12 +328,12 @@ test('optional answers', async () => {
   await t.until('Press enter');
   await t.type('\r');
   await t.exit();
-  assert.match(t.screen(), /GOT {"due":"\d{4}-\d\d-\d\d"}/);
+  await t.until(/GOT {"due":"\d{4}-\d\d-\d\d"}/);
 });
 
 test('control sequences in labels are never printed', async () => {
   t = await start('hostile');
-  assert.match(t.screen(), /▐safe▌/);
+  await t.until(/▐safe▌/);
   assert.doesNotMatch(t.raw(), /title/);
   if (process.platform !== 'win32') assert.doesNotMatch(t.raw(), /\x1b\[2J/); // Windows clears the screen itself
 });
@@ -341,14 +341,14 @@ test('control sequences in labels are never printed', async () => {
 test('no colour, no unicode', async () => {
   t = await start('app', { env: { NO_COLOR: '1' } });
   assert.doesNotMatch(t.raw(), /\x1b\[[\d;]*[34]8;/);
-  assert.match(t.screen(), /‹TypeScript›/);
+  await t.until(/‹TypeScript›/);
   await t.kill();
   if (process.platform === 'win32') return; // LANG means nothing there
   t = await start('app', { env: { LANG: 'C', NO_COLOR: '1' } });
   await t.type(KEY.enter, 'zo');
   await t.until('about zod');
-  assert.match(t.screen(), /^[\x00-\x7f]*$/);
-  assert.match(t.screen(), /\[zod\]/);
+  await t.until(/^[\x00-\x7f]*$/);
+  await t.until(/\[zod\]/);
 });
 
 test('a light background is detected, and the reply is not taken as typing', async () => {
@@ -357,7 +357,7 @@ test('a light background is detected, and the reply is not taken as typing', asy
   t.child.write('\x1b]11;rgb:ffff/ff');
   t.child.write('ff/ffff\x07');
   await sleep(100);
-  assert.match(t.screen(), /Hello ▐name…▌/);
+  await t.until(/Hello ▐name…▌/);
   assert.match(t.raw().slice(before), /48;2;218;218;218/);
 });
 
@@ -388,7 +388,7 @@ test('plain mode asks with numbers and never moves the cursor up', async () => {
   await t.until('Press enter to confirm');
   await t.type('\r');
   assert.equal(await t.exit(), 0);
-  assert.match(t.screen(), /Done: Create a JavaScript app with zod, deployed nowhere\nGOT/);
+  await t.until(/Done: Create a JavaScript app with zod, deployed nowhere\nGOT/);
   assert.doesNotMatch(t.raw(), /\x1b\[\d*A/);
 });
 
@@ -413,7 +413,7 @@ test('async validation shows it is checking, holds later keys, and can reject', 
   await t.until('Claim free as guest');
   await t.type(KEY.enter);
   await t.exit();
-  assert.match(t.screen(), /GOT {"name":"free","role":"guest"}/);
+  await t.until(/GOT {"name":"free","role":"guest"}/);
 });
 
 test('a check that fails to run is a reason to retry, not a crash', async () => {
@@ -427,7 +427,7 @@ test('async validation also covers answers from flags, before anything is accept
   await t.until('enter confirm');
   await t.type(KEY.enter);
   await t.until('! that name is taken');
-  assert.match(t.screen(), /Claim ▐taken▌/);
+  await t.until(/Claim ▐taken▌/);
   assert.doesNotMatch(t.screen(), /GOT/);
 });
 
@@ -437,32 +437,32 @@ test('console output during work stays, above the prompt', async () => {
   await t.until(/a warning\n[^]*Create a/);
   assert.equal(count('Create a'), 1, t.screen());
   await t.exit();
-  assert.match(t.screen(), /^from a library\na warning\nno newline\n✓ Create a TypeScript app with zod, deployed nowhere   \d\.\ds\nafter 7$/);
+  await t.until(/^from a library\na warning\nno newline\n✓ Create a TypeScript app with zod, deployed nowhere   \d\.\ds\nafter 7$/);
 });
 
 test('dates: ready-made ranges, typed dates, and a wheel of days', async () => {
   t = await start('dates');
-  assert.match(t.screen(), /orders from ▐the last 7 days▌/);
+  await t.until(/orders from ▐the last 7 days▌/);
   await t.type('3 to 12 mar 2027');
-  assert.match(t.screen(), /▐3 to 12 mar 2027▌/i);
+  await t.until(/▐3 to 12 mar 2027▌/i);
   await t.type(KEY.enter);
-  assert.match(t.screen(), /due ▐\w{3} \d+ \w{3} \d{4}▌ +today/);
+  await t.until(/due ▐\w{3} \d+ \w{3} \d{4}▌ +today/);
   await t.type(KEY.down);
-  assert.match(t.screen(), /▌ +tomorrow/);
+  await t.until(/▌ +tomorrow/);
   await t.type('gibberish');
-  assert.match(t.screen(), /try 3 mar/);
+  await t.until(/try 3 mar/);
   await t.type(KEY.ctrlU, '2027-04-01', KEY.enter, KEY.enter);
   await t.exit();
-  assert.match(t.screen(), /GOT {"period":{"from":"2027-03-03","to":"2027-03-12"},"due":"2027-04-01"}/);
+  await t.until(/GOT {"period":{"from":"2027-03-03","to":"2027-03-12"},"due":"2027-04-01"}/);
 });
 
 test('dates: limits', async () => {
   t = await start('limited');
-  assert.match(t.screen(), /Due ▐Fri 10 May 2030▌/);
+  await t.until(/Due ▐Fri 10 May 2030▌/);
   await t.type(KEY.up, KEY.down, KEY.down, KEY.down);
-  assert.match(t.screen(), /Due ▐Sun 12 May 2030▌/);
+  await t.until(/Due ▐Sun 12 May 2030▌/);
   await t.type('13 may 2030');
-  assert.match(t.screen(), /Mon 13 May 2030 +unavailable/);
+  await t.until(/Mon 13 May 2030 +unavailable/);
   await t.type(KEY.enter);
   assert.doesNotMatch(t.screen(), /GOT/);
 });
@@ -474,29 +474,29 @@ test('dates: from flags', async () => {
 
 test('spinner', async () => {
   t = await start('spinner', { until: 'fetching hono' });
-  assert.match(t.screen(), /^\S Installing  0\.\ds\n  fetching hono$/);
+  await t.until(/^\S Installing  0\.\ds\n  fetching hono$/);
   assert.equal(await t.exit(), 0);
-  assert.match(t.screen(), /^✓ Installed 3 packages   0\.\ds\nGOT 3$/);
+  await t.until(/^✓ Installed 3 packages   0\.\ds\nGOT 3$/);
   assert.doesNotMatch(t.raw(), /\dm \d\ds/, 'the clock starts at zero');
   assertRestored();
 });
 
 test('progress', async () => {
   t = await start('progress', { until: '50%' });
-  assert.match(t.screen(), /^\S Uploading  ━{14}─{14}  50%  2\/4  0\.\ds$/);
+  await t.until(/^\S Uploading  ━{14}─{14}  50%  2\/4  0\.\ds$/);
   await t.resize(30);
   assert.equal(count('Uploading'), 1, t.screen());
   await t.exit();
-  assert.match(t.screen(), /^✓ Uploaded   \d\.\ds$/);
+  await t.until(/^✓ Uploaded   \d\.\ds$/);
 });
 
 test('a failed task keeps its log on screen and rejects', async () => {
   t = await start('failing', { until: 'CAUGHT' });
-  assert.match(t.screen(), /^✗ Installing  0\.\ds\n  disk full\n  step one\n  step two\nCAUGHT disk full$/);
+  await t.until(/^✗ Installing  0\.\ds\n  disk full\n  step one\n  step two\nCAUGHT disk full$/);
   assertRestored();
 
   t = await start('failing', { env: { ACCESSIBLE: '1' }, until: 'CAUGHT' });
-  assert.match(t.screen(), /^Installing...\n  step one\n  step two\nFailed: Installing: disk full\n/);
+  await t.until(/^Installing...\n  step one\n  step two\nFailed: Installing: disk full\n/);
 });
 
 test('ctrl+c stops a task', async () => {
