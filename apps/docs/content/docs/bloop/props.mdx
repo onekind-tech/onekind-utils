@@ -1,0 +1,38 @@
+---
+title: Props
+description: Every prop of Character, and everything else the package exports.
+---
+
+## Character
+
+<auto-type-table path="./types.ts" name="CharacterProps" />
+
+## Lists
+
+The values of each prop, for building a picker:
+
+```tsx
+import { CHARACTER_TYPES, EXPRESSIONS, EYES, MOTIONS, skinNames } from '@onekind/bloop';
+
+<select>
+  {CHARACTER_TYPES.map((type) => (
+    <option key={type}>{type}</option>
+  ))}
+</select>;
+```
+
+| Export | |
+| --- | --- |
+| `CHARACTER_TYPES` | The 14 bodies |
+| `EXPRESSIONS` | The 8 expressions |
+| `EYES` | The 8 pairs of eyes |
+| `MOTIONS` | The 5 motions |
+| `skinNames()` | The skins there are right now, with your own |
+
+Each list has a type of the same meaning: `CharacterType`, `Expression`, `Eyes`, `Motion` and `SkinName`.
+
+## Skins
+
+`registerSkin(name, skin)` adds a material. See [your own materials](/docs/bloop/materials#your-own).
+
+<auto-type-table path="./types.ts" name="Skin" />

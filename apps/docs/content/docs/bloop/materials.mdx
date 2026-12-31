@@ -1,0 +1,89 @@
+---
+title: Materials
+description: The 16 skins that come with it, and how to write your own.
+---
+
+`skin` sets what a character is made of. `clay` is built in, and one import adds the rest:
+
+```tsx
+import { Character } from '@onekind/bloop';
+import '@onekind/bloop/skins';
+
+<Character type="circle" skin="knit" />;
+```
+
+<Cast of="skin" />
+
+Every skin takes every colour. `terrazzo` and `marble` draw their chips and veins in the [accent](/docs/bloop/characters#colours).
+
+`fuzzy` costs the most to draw, since its fur is many layers. That only matters with dozens of them [moving at once](/docs/bloop/performance).
+
+## Your Own
+
+A skin is a few numbers that say how the surface takes light:
+
+```ts
+import { registerSkin } from '@onekind/bloop';
+
+registerSkin('pearl', { roughness: 0.25, clearcoat: 1, iridescence: 0.8 });
+```
+
+For a pattern, add the body of a GLSL function. `color` returns the colour at a point `p` of the surface, from the `base` colour and the `accent`:
+
+```ts
+import { registerSkin } from '@onekind/bloop';
+
+registerSkin('candy', {
+  roughness: 0.2,
+  clearcoat: 1,
+  color: 'return mix(base, accent, step(0.0, sin((p.x + p.y) * 12.0)));',
+});
+```
+
+```tsx
+<Character type="half" color="#f0574c" accent="#fff4e6" skin="candy" />
+```
+
+Register a skin before or after the characters that wear it. They are drawn again when it arrives.
+
+### What a Skin Can Set
+
+<auto-type-table path="./types.ts" name="Skin" />
+
+### In the GLSL
+
+Each of `color`, `height` and `glow` is the body of a function. They can read:
+
+| Name | Type | |
+| --- | --- | --- |
+| `p` | `vec3` | The point on the body. A body is about 3 units tall |
+| `n` | `vec3` | The direction the surface faces there |
+| `inward` | `float` | How far the point is from the outline, in `color` and `height` |
+| `base`, `accent` | `vec3` | The two colours, in `color` |
+| `v`, `rim` | `vec3`, `float` | The direction to the viewer, and 0 facing them to 1 at the edge, in `glow` |
+
+And call:
+
+| Function | Returns |
+| --- | --- |
+| `noise(vec3)` | A smooth random `float` from 0 to 1 |
+| `fbm(vec3)` | Several layers of noise, from 0 to 1, for clouds and grain |
+| `cells(vec3)` | A `vec3`: the distance to the nearest and to the second nearest cell centre, then a random number for the cell |
+| `wrap(p, n)` | Your `pattern`, laid over the body without stretching |
+| `deepen(vec3 color, float light)` | A darker colour that stays rich |
+
+`pattern` is for what is drawn on a flat sheet, such as stitches. It reads a `vec2 uv` and returns a `float`:
+
+```ts
+import { registerSkin } from '@onekind/bloop';
+
+registerSkin('dotted', {
+  roughness: 0.6,
+  pattern: 'return smoothstep(0.3, 0.25, length(fract(uv * 9.0) - 0.5));',
+  color: 'return mix(base, accent, wrap(p, n));',
+});
+```
+
+### When Something Is Wrong
+
+A character never fails to draw because of its skin. A name that was never registered, or GLSL that does not compile, is drawn as `clay`, and the console says which skin and why.

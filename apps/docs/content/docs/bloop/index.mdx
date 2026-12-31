@@ -1,0 +1,75 @@
+---
+title: Quick Start
+description: Put your first character on a page.
+---
+
+`@onekind/bloop` draws animated 3D characters, as a React component or as an [HTML element](/docs/bloop/element) for everything else. You choose a body, a colour, a material and a mood. Everything is drawn from maths and shaders, so there are no models or images to host.
+
+<BloopPlayground />
+
+## Installation
+
+```npm
+npm i @onekind/bloop three
+```
+
+[three.js](https://threejs.org) does the drawing, in any version from 0.180 to 0.188. The React component needs React 18 or later.
+
+## Your First Character
+
+```tsx title="greeting.tsx"
+import { Character } from '@onekind/bloop';
+import '@onekind/bloop/skins';
+
+export function Greeting() {
+  return <Character type="computer" color="#438bff" skin="fuzzy" expression="happy" />;
+}
+```
+
+<Stage>
+  <Bloop type="computer" color="#438bff" skin="fuzzy" expression="happy" />
+</Stage>
+
+The second import adds the [materials](/docs/bloop/materials). Without it there is `clay`, and less to download.
+
+### A Few More
+
+Every prop is optional but `type`, so a cast is a list:
+
+```tsx
+<Character type="clover" color="#f5b32f" skin="knit" eyes="odd" />
+<Character type="half" color="#9b6cf5" skin="jelly" eyes="owl" />
+<Character type="walkie" color="#17b392" accent="#4ff0f0" motion="working" />
+<Character type="phone" color="#ec5f8d" text="3 new" />
+```
+
+<Stage>
+  <Bloop type="clover" color="#f5b32f" skin="knit" eyes="odd" />
+  <Bloop type="half" color="#9b6cf5" skin="jelly" eyes="owl" />
+  <Bloop type="walkie" color="#17b392" accent="#4ff0f0" motion="working" />
+  <Bloop type="phone" color="#ec5f8d" text="3 new" />
+</Stage>
+
+### With Next.js
+
+`Character` is a client component, and the materials have to reach the browser with it. Import both in a file of your own that starts with `'use client'`, and use that everywhere:
+
+```tsx title="components/bloop.tsx"
+'use client';
+import { Character, type CharacterProps } from '@onekind/bloop';
+import '@onekind/bloop/skins';
+
+export function Bloop(props: CharacterProps) {
+  return <Character {...props} />;
+}
+```
+
+On the server a character is an empty canvas of the right size, so the page does not move when it appears.
+
+## Where Next
+
+- [Characters](/docs/bloop/characters): the bodies, eyes, expressions and colours.
+- [Materials](/docs/bloop/materials): the 16 that come with it, and how to write your own.
+- [Motion](/docs/bloop/motion): working, celebrating, and looking at the pointer.
+- [Text](/docs/bloop/text): words in place of the face.
+- [Without React](/docs/bloop/element): the same characters as an HTML element.

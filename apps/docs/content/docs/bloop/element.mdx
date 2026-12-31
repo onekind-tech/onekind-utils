@@ -1,0 +1,91 @@
+---
+title: Without React
+description: The same characters as an HTML element, for Vue, Svelte, Solid, Angular, Astro or no framework.
+---
+
+One import adds the `<bloop-character>` element to the page. It does not load React:
+
+```ts
+import '@onekind/bloop/element';
+import '@onekind/bloop/skins';
+```
+
+```html
+<bloop-character type="computer" color="#438bff" skin="fuzzy" expression="happy"></bloop-character>
+```
+
+Its attributes are the [props of `Character`](/docs/bloop/props), with the same values and defaults. Two are written differently:
+
+| Attribute | |
+| --- | --- |
+| `text-color` | `textColor` in React |
+| `follow` | Present or not, with no value |
+
+A value that is not one of the choices is ignored, and the default is used.
+
+## Changing It
+
+Set an attribute, and the character follows:
+
+```ts
+const mascot = document.querySelector('bloop-character')!;
+
+mascot.setAttribute('expression', 'sad');
+mascot.setAttribute('motion', 'shake');
+```
+
+To play `celebrate` or `shake` again, give `replay` any new value:
+
+```ts
+mascot.setAttribute('motion', 'celebrate');
+mascot.setAttribute('replay', String(Date.now()));
+```
+
+## In a Framework
+
+Use it like any other tag, and bind attributes as you would on a `<div>`:
+
+```html title="Vue"
+<bloop-character type="printer" :motion="printing ? 'working' : 'idle'" />
+```
+
+```svelte title="Svelte"
+<bloop-character type="printer" motion={printing ? 'working' : 'idle'} />
+```
+
+Vue asks to be told which tags are not its own components. In `vite.config.ts`:
+
+```ts
+vue({ template: { compilerOptions: { isCustomElement: (tag) => tag.startsWith('bloop-') } } });
+```
+
+## Size and Style
+
+`size` is the width and height in pixels. The element is an inline block, and its canvas is a part you can style:
+
+```css
+bloop-character::part(canvas) {
+  width: 100%;
+  height: auto;
+}
+```
+
+## Without WebGL
+
+What you put inside the element is shown where WebGL is not available, and nowhere else:
+
+```html
+<bloop-character type="computer">
+  <img src="/computer.png" alt="" width="96" height="96" />
+</bloop-character>
+```
+
+## Skins and Lists
+
+The same entry exports what the React one does, but for `Character`:
+
+```ts
+import { registerSkin, skinNames, CHARACTER_TYPES, EXPRESSIONS, EYES, MOTIONS } from '@onekind/bloop/element';
+```
+
+See [your own materials](/docs/bloop/materials#your-own).

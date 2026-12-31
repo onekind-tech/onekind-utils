@@ -1,0 +1,57 @@
+---
+title: Text
+description: Words in place of the face, and a name for screen readers.
+---
+
+`text` is shown where the face would be, as large as fits, on up to a few lines:
+
+```tsx
+<Character type="computer" color="#3f86ee" text="Hello" />
+<Character type="phone" color="#ec5f8d" text="3 new" />
+<Character type="circle" color="#f5b32f" text="Hi" />
+```
+
+<Stage>
+  <Bloop type="computer" color="#3f86ee" text="Hello" />
+  <Bloop type="phone" color="#ec5f8d" text="3 new" />
+  <Bloop type="circle" color="#f5b32f" text="Hi" />
+</Stage>
+
+Keep it to a word or two. A character is small, and so is its text.
+
+## Colour and Font
+
+Text is light on a screen and dark on a body. `textColor` takes any CSS colour, and `font` any font family the page has:
+
+```tsx
+<Character type="computer" text="404" textColor="#ff5d5d" font="Georgia, serif" />
+```
+
+<Stage>
+  <Bloop type="computer" color="#3f86ee" text="404" textColor="#ff5d5d" font="Georgia, serif" />
+  <Bloop type="square" color="#a4d92b" text="OK" textColor="#1c3d00" />
+</Stage>
+
+A font that is still loading is drawn once it arrives.
+
+## The Printer
+
+A printer keeps its face and prints the text instead. While it is `working`, the page moves:
+
+```tsx
+<Character type="printer" text="Invoice" motion="working" />
+```
+
+<Stage>
+  <Bloop type="printer" color="#e9d6b8" skin="wood" text="Invoice" motion="working" size={128} />
+</Stage>
+
+## For Screen Readers
+
+A character is decoration unless you say otherwise, and is hidden from screen readers. When it carries meaning, say what it means with `label`:
+
+```tsx
+<Character type="computer" expression="sad" motion="shake" label="The upload failed" />
+```
+
+Text drawn on a character is part of a picture, so it cannot be read or selected. Put it in `label` too, or next to the character.

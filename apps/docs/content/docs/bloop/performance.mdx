@@ -1,0 +1,46 @@
+---
+title: Performance
+description: What a page of characters costs, and how to keep it low.
+---
+
+A page can hold a hundred characters. Three things make that possible:
+
+- **One renderer.** Browsers allow only a few WebGL canvases on a page, so every character shares one and gets a picture of itself.
+- **Nothing is drawn twice.** A character is drawn again only when it looks different. One that is resting is drawn when it blinks, and one that is `still` or off the screen is never drawn.
+- **Less detail when small.** A character of thumbnail size has a third of the triangles, and a third of the layers in its fur.
+
+When nothing on the page moves, nothing runs.
+
+## What Costs
+
+- **Many characters `working` at once.** Each is drawn up to 60 times a second. On a busy page they take turns instead of slowing the page down, so a hundred of them may each move less smoothly while scrolling stays smooth.
+- **`fuzzy`, and `velvet` a little.** Fur is drawn in layers. A few furry characters are fine. For a long list, pick another material or keep them small.
+- **The first one of a kind.** The first time a material is used, the graphics card needs a few tenths of a second to get it ready. The page keeps moving meanwhile, and the character appears when it is done.
+
+## What It Adds to Your Page
+
+The package is about 14 KB gzipped, and the materials another 2 KB. three.js is what weighs: about 150 KB gzipped for the parts in use. Load characters with the page they are on:
+
+```tsx
+import { lazy, Suspense } from 'react';
+
+const Mascot = lazy(() => import('./mascot'));
+
+<Suspense fallback={<div style={{ width: 96, height: 96 }} />}>
+  <Mascot />
+</Suspense>;
+```
+
+## Without WebGL
+
+Characters need WebGL 2, which every current browser has. Where it is turned off, nothing is drawn, and you can say what to show instead:
+
+```tsx
+<Character type="computer" fallback={<img src="/computer.png" alt="" width={96} height={96} />} />
+```
+
+## Limits
+
+- `jelly` is glossy and lit from inside, but you cannot see through it.
+- Text is drawn into the picture, so it cannot be selected. See [text](/docs/bloop/text#for-screen-readers).
+- A character is a square. One that jumps stays inside it.

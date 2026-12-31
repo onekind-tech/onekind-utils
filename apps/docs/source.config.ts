@@ -17,7 +17,7 @@ export default defineConfig({
     // Demos have no text to find.
     remarkStructureOptions: {
       types: (node) => ['heading', 'paragraph', 'blockquote', 'table'].includes(node.type)
-        || (node.type === 'mdxJsxFlowElement' && node.name !== 'LiveDemo'),
+        || (node.type === 'mdxJsxFlowElement' && !['LiveDemo', 'BloopPlayground', 'Cast', 'Stage'].includes(node.name ?? '')),
     },
     remarkPlugins: [remarkAutoTypeTable],
     rehypeCodeOptions: {

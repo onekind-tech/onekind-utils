@@ -1,0 +1,67 @@
+---
+title: Characters
+description: Bodies, eyes, expressions and colours.
+---
+
+## Bodies
+
+`type` picks one of eight shapes and six devices. It is the only prop you have to give:
+
+<Cast of="type" />
+
+A device has a screen, on which its face is drawn, and parts of its own that move while it [works](/docs/bloop/motion).
+
+## Expressions
+
+`expression` changes behind a blink, so you can set it as often as you like:
+
+```tsx
+<Character type="computer" expression={saved ? 'happy' : 'neutral'} />
+```
+
+<Cast of="expression" type="computer" />
+
+## Eyes
+
+`eyes` gives a character its own look. Every pair takes every expression:
+
+<Cast of="eyes" type="square" />
+
+```tsx
+<Character type="square" eyes="visor" expression="wink" />
+```
+
+## Colours
+
+`color` takes any CSS hex, rgb, hsl or named colour, and the material keeps its own shine and shadow in it.
+
+`accent` is a second colour for the small things: the lights of a device, and the chips and veins of some materials.
+
+```tsx
+<Character type="walkie" color="#17b392" accent="#4ff0f0" />
+<Character type="circle" color="#dfe4ea" accent="#6fb2e8" skin="terrazzo" eyes="mono" />
+<Character type="quarter" color="#3f6df0" accent="#d9b27c" skin="marble" eyes="tall" />
+```
+
+<Stage>
+  <Bloop type="walkie" color="#17b392" accent="#4ff0f0" />
+  <Bloop type="circle" color="#dfe4ea" accent="#6fb2e8" skin="terrazzo" eyes="mono" />
+  <Bloop type="quarter" color="#3f6df0" accent="#d9b27c" skin="marble" eyes="tall" />
+</Stage>
+
+## Size
+
+`size` is the width and height in pixels, 96 unless you say. The canvas has a transparent background, and `className` and `style` go to it, so a character can also follow its container:
+
+```tsx
+<Character type="clover" size={240} style={{ width: '100%', height: 'auto' }} />
+```
+
+Give `size` the largest it will be shown at, since that is how sharp it is drawn.
+
+<Stage>
+  <Bloop type="clover" color="#f5b32f" skin="fuzzy" size={32} />
+  <Bloop type="clover" color="#f5b32f" skin="fuzzy" size={56} />
+  <Bloop type="clover" color="#f5b32f" skin="fuzzy" size={96} />
+  <Bloop type="clover" color="#f5b32f" skin="fuzzy" size={160} />
+</Stage>
