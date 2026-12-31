@@ -49,6 +49,11 @@ const PAGE = `<!doctype html>
     }
     return shares;
   };
+  /** The first character as a PNG file. */
+  window.png = async () => {
+    const blob = await new Promise((done) => canvasOf(document.querySelector('bloop-character')).toBlob(done));
+    return { type: blob.type, bytes: blob.size };
+  };
   window.facts = () =>
     [...document.querySelectorAll('bloop-character')].map((element) => {
       const canvas = canvasOf(element);
@@ -68,6 +73,7 @@ declare global {
     lists: () => { skins: string[]; types: string[] };
     draw: (looks: Look[]) => Promise<number[]>;
     facts: () => Facts[];
+    png: () => Promise<{ type: string; bytes: number }>;
   }
 }
 
@@ -139,6 +145,19 @@ test('text is drawn, and an attribute that is not a choice gives way to the defa
   const [plain, , named] = await page.evaluate(() => window.facts());
   assert.deepEqual(named, { role: 'img', label: 'A character', hidden: null, width: 96 });
   assert.deepEqual(plain, { role: null, label: null, hidden: 'true', width: 96 });
+  assert.deepEqual(complaints, []);
+  await page.close();
+});
+
+test('the canvas of a character gives a picture to save', { timeout: 120_000 }, async () => {
+  const { page, complaints } = await open();
+  await page.goto(address);
+  await page.waitForFunction(() => 'draw' in window);
+  await draw(page, [{ type: 'computer', skin: 'fuzzy', motion: 'still', size: '128' }]);
+  const png = await page.evaluate(() => window.png());
+  assert.equal(png.type, 'image/png');
+  // An empty picture of this size is a few hundred bytes.
+  assert.ok(png.bytes > 3000, `${png.bytes} bytes`);
   assert.deepEqual(complaints, []);
   await page.close();
 });

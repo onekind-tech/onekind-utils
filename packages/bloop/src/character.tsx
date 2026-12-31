@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { forwardRef, useEffect, useImperativeHandle, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import type { CharacterType } from './bodies.ts';
 import type { Expression, Eyes } from './face.ts';
 import type { Motion } from './motion.ts';
@@ -60,28 +60,37 @@ export type CharacterProps = {
   style?: CSSProperties | undefined;
 };
 
-export function Character({
-  type,
-  color = DEFAULTS.color,
-  accent = DEFAULTS.accent,
-  skin = DEFAULTS.skin,
-  eyes,
-  expression = DEFAULTS.expression,
-  motion = DEFAULTS.motion,
-  replay,
-  text = DEFAULTS.text,
-  textColor,
-  font,
-  follow = DEFAULTS.follow,
-  size = DEFAULTS.size,
-  label,
-  fallback = null,
-  className,
-  style,
-}: CharacterProps) {
+/** What a character is, apart from where it is shown and what it is doing: plain values, to save and draw again. */
+export type CharacterConfig = Pick<CharacterProps, 'type' | 'color' | 'accent' | 'skin' | 'eyes' | 'expression' | 'text' | 'textColor' | 'font'>;
+
+/** Its `ref` is the canvas, such as for `toBlob()`. */
+export const Character = forwardRef<HTMLCanvasElement, CharacterProps>(function Character(
+  {
+    type,
+    color = DEFAULTS.color,
+    accent = DEFAULTS.accent,
+    skin = DEFAULTS.skin,
+    eyes,
+    expression = DEFAULTS.expression,
+    motion = DEFAULTS.motion,
+    replay,
+    text = DEFAULTS.text,
+    textColor,
+    font,
+    follow = DEFAULTS.follow,
+    size = DEFAULTS.size,
+    label,
+    fallback = null,
+    className,
+    style,
+  },
+  ref,
+) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const view = useRef<View | null>(null);
   const [failed, setFailed] = useState(false);
+  // Null again once the fallback has taken the place of the canvas.
+  useImperativeHandle(ref, () => canvas.current!, [failed]);
 
   useEffect(() => {
     view.current = mount(canvas.current!);
@@ -104,4 +113,4 @@ export function Character({
       {...(label ? { role: 'img', 'aria-label': label } : { 'aria-hidden': true })}
     />
   );
-}
+});
