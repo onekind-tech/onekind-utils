@@ -1,0 +1,73 @@
+---
+title: Motion
+description: Working, celebrating and looking at the pointer.
+---
+
+`motion` says what a character is doing:
+
+| Motion | |
+| --- | --- |
+| `idle` | Breathes and blinks. The default |
+| `working` | Loops until you change it. Each body works in its own way: a printer prints, a clover spins |
+| `celebrate` | Jumps once |
+| `shake` | Shakes its head once |
+| `still` | Does nothing at all |
+
+```tsx
+<Character type="printer" motion={printing ? 'working' : 'idle'} />
+```
+
+<Stage>
+  <Bloop type="printer" color="#e9d6b8" motion="working" text="Invoice" />
+  <Bloop type="clover" color="#e052ae" skin="knit" motion="working" />
+  <Bloop type="camera" color="#8a5cf0" motion="working" />
+  <Bloop type="walkie" color="#17b392" accent="#4ff0f0" motion="working" />
+</Stage>
+
+A change of motion is eased into, so a character never jumps from one pose to another.
+
+## Playing It Again
+
+`celebrate` and `shake` play once and then rest. To play one again, change `replay` to any other value:
+
+```tsx
+function Cart({ items }: { items: string[] }) {
+  // Jumps each time something is added.
+  return <Character type="briefcase" motion="celebrate" replay={items.length} />;
+}
+```
+
+## Looking at the Pointer
+
+With `follow`, a character turns its head and eyes toward the pointer, wherever on the page it is:
+
+```tsx
+<Character type="half" eyes="owl" follow />
+```
+
+<Stage>
+  <Bloop type="half" color="#9b6cf5" eyes="owl" follow />
+  <Bloop type="square" color="#a4d92b" eyes="tall" follow />
+  <Bloop type="computer" color="#3f86ee" follow />
+</Stage>
+
+## Showing a State
+
+Motion and expression together say what is going on without a word:
+
+```tsx
+function Assistant({ busy, failed }: { busy: boolean; failed: boolean }) {
+  return (
+    <Character
+      type="computer"
+      expression={failed ? 'sad' : busy ? 'neutral' : 'happy'}
+      motion={failed ? 'shake' : busy ? 'working' : 'idle'}
+      label={failed ? 'Something went wrong' : busy ? 'Working' : 'Ready'}
+    />
+  );
+}
+```
+
+## Reduced Motion
+
+For people who ask their system for less motion, characters hold still. They still change expression, without the blink.

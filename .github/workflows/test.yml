@@ -11,8 +11,9 @@ permissions:
   contents: read
 
 jobs:
+  # Every package on every system and version of Node it supports.
   test:
-    name: ${{ matrix.os }}, Node ${{ matrix.node }}
+    name: Types and tests on ${{ matrix.os }}, Node ${{ matrix.node }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 10
     strategy:
@@ -31,11 +32,15 @@ jobs:
           node-version: ${{ matrix.node }}
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm typecheck
-      - run: pnpm test
+      - name: Check the types of every package and app
+        run: pnpm typecheck
+      - name: "Test prompts: wizards run in a real terminal"
+        run: pnpm --filter @onekind/prompts test
+      - name: "Test bloop: shapes, motion and what the materials need from three.js"
+        run: pnpm --filter @onekind/bloop test
 
-  # Also type-checks every sample in the docs.
   docs:
+    name: Docs site builds, and its code samples have no type errors
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -46,10 +51,28 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm docs:build
+      - name: Build the docs site
+        run: pnpm docs:build
+
+  # A material is shader code, which only a browser can check.
+  browser:
+    name: Bloop draws every material on every body in Chrome
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Draw every character in Chrome
+        run: pnpm test:browser
 
   # Alpine has a different C library and shell from the other systems.
   alpine:
+    name: Tests on Alpine Linux
     runs-on: ubuntu-latest
     timeout-minutes: 15
     container: node:26-alpine
@@ -58,4 +81,5 @@ jobs:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
       - run: pnpm install --frozen-lockfile
-      - run: pnpm test
+      - name: Test every package
+        run: pnpm test

@@ -15,6 +15,8 @@ From the root of the repository:
 | `content/docs/prompts/types.ts` | Feeds the tables on the Options page of Prompts |
 | `examples` | The programs behind the Examples page, which shows their `prompt` region. Each one runs |
 | `app/global.css` | Colours and fonts |
+| `content/docs/bloop/types.ts` | Feeds the tables on the Props page of Bloop |
+| `components/bloop.tsx` | The live characters and the playground in the pages of Bloop |
 | `playground` | The live demos of Prompts, one per example in `engine.ts`: the package's own state and view, bundled for the browser |
 
 ## Adding a package

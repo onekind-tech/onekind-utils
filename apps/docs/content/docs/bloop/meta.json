@@ -1,0 +1,18 @@
+{
+  "title": "Bloop",
+  "description": "3D characters for any page",
+  "icon": "Shapes",
+  "root": true,
+  "pages": [
+    "index",
+    "---Guides---",
+    "characters",
+    "materials",
+    "motion",
+    "text",
+    "element",
+    "---Reference---",
+    "props",
+    "performance"
+  ]
+}

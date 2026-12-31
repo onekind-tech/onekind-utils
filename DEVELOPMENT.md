@@ -23,12 +23,14 @@ Run them from the root. They cover every package that defines the script.
 | `pnpm build` | Compiles each package to `dist` |
 | `pnpm typecheck` | Checks types, including type-level tests |
 | `pnpm test` | Runs all tests |
+| `pnpm test:browser` | Draws every bloop character in Chrome, which has to be installed |
 | `pnpm docs:dev` | Starts the [documentation site](apps/docs) |
 | `pnpm docs:build` | Builds it, and type-checks its samples |
 | `pnpm demo` | Prompts demo: create an app |
 | `pnpm demo:inputs` | Prompts demo: text, choices, yes/no and password |
 | `pnpm demo:export` | Prompts demo: dates, a spinner and a progress bar |
 | `pnpm demo:setup` | Prompts demo: a longer wizard that branches and works in between |
+| `pnpm demo:bloop` | Bloop demo page: every body, skin and expression |
 
 For one package: `pnpm --filter @onekind/prompts test`.
 
@@ -55,3 +57,4 @@ Root scripts pick it up without further setup.
 ## How each package is built
 
 - [`@onekind/prompts`](packages/prompts/CONTRIBUTING.md)
+- [`@onekind/bloop`](packages/bloop/CONTRIBUTING.md)
