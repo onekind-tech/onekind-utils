@@ -115,6 +115,25 @@ registerSkin('candy', {
 <Character type="half" color="#f0574c" accent="#fff4e6" skin="candy" />
 ```
 
+The character someone chose, saved and drawn again. `CharacterConfig` is the props that say what a character is, all of them strings:
+
+```tsx
+import { Character, type CharacterConfig } from '@onekind/bloop';
+
+const avatar: CharacterConfig = { type: 'clover', color: '#f5b32f', skin: 'knit', eyes: 'odd' };
+
+<Character {...avatar} size={40} label="Ada" />;
+```
+
+A PNG of it, for an email or a link preview. The `ref` is the canvas:
+
+```tsx
+const canvas = useRef<HTMLCanvasElement>(null);
+
+<Character ref={canvas} {...avatar} motion="still" size={256} />
+<button onClick={() => canvas.current?.toBlob((picture) => picture && upload(picture))}>Save</button>
+```
+
 ## More
 
 - [Characters: bodies, eyes, expressions and colours](https://docs.onekind.tech/docs/bloop/characters)
@@ -122,6 +141,7 @@ registerSkin('candy', {
 - [Motion](https://docs.onekind.tech/docs/bloop/motion)
 - [Text](https://docs.onekind.tech/docs/bloop/text)
 - [Without React](https://docs.onekind.tech/docs/bloop/element)
+- [Saving a character, and a picture of it](https://docs.onekind.tech/docs/bloop/saving)
 - [All props and their defaults](https://docs.onekind.tech/docs/bloop/props)
 - [Performance](https://docs.onekind.tech/docs/bloop/performance)
 

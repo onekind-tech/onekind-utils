@@ -1,0 +1,71 @@
+---
+title: Saving a Character
+description: Keep the character someone chose, draw it again, and get a picture of it.
+---
+
+A character is nothing but its props. To keep one, such as the avatar a person picked, save the props and pass them again later.
+
+## What to Save
+
+`CharacterConfig` is the part of the props that says what a character is. Every value is a string, so it goes into JSON or a database as it is:
+
+<auto-type-table path="./types.ts" name="CharacterConfig" />
+
+```tsx
+import { Character, type CharacterConfig } from '@onekind/bloop';
+
+const avatar: CharacterConfig = { type: 'clover', color: '#f5b32f', skin: 'knit', eyes: 'odd' };
+
+// Later, wherever it is shown:
+<Character {...avatar} size={40} label="Ada" />;
+```
+
+<Stage>
+  <Bloop type="clover" color="#f5b32f" skin="knit" eyes="odd" size={40} />
+  <Bloop type="clover" color="#f5b32f" skin="knit" eyes="odd" />
+  <Bloop type="clover" color="#f5b32f" skin="knit" eyes="odd" size={160} />
+</Stage>
+
+`motion`, `follow`, `size` and `label` say where a character is and what it is doing. Set them where it is shown, and do not save them with it.
+
+To let people choose, build a picker from the [lists](/docs/bloop/props#lists). `Character` takes its props as they are, so check what comes back from a database against the same lists. The [element](/docs/bloop/element) does that itself.
+
+## A Picture of It
+
+An email, a notification or a link preview cannot draw a character. For those, take a PNG of it once and keep it with the props.
+
+The `ref` of `Character` is its canvas:
+
+```tsx
+import { useRef } from 'react';
+import { Character, type CharacterConfig } from '@onekind/bloop';
+
+type Props = { avatar: CharacterConfig; onSave: (picture: Blob) => void };
+
+function AvatarEditor({ avatar, onSave }: Props) {
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const save = () => canvas.current?.toBlob((picture) => picture && onSave(picture));
+
+  return (
+    <>
+      <Character ref={canvas} {...avatar} motion="still" size={256} />
+      <button onClick={save}>Save</button>
+    </>
+  );
+}
+```
+
+The element keeps its canvas in its shadow root:
+
+```ts
+const mascot = document.querySelector('bloop-character')!;
+const canvas = mascot.shadowRoot!.querySelector('canvas')!;
+
+canvas.toBlob((picture) => picture && upload(picture));
+```
+
+- **The picture is what the canvas shows at that moment.** A canvas is empty until its character is drawn, which takes a moment and only happens on the screen. Take the picture when someone presses a button, not as the page loads.
+- **`motion="still"` gives the same pose every time.** Otherwise the picture catches the character wherever it is in its motion.
+- **`size` sets how large the picture is**: that many pixels each way, times the pixel ratio of the screen, up to 2. Its background is transparent.
+
+Drawing needs WebGL, so a server cannot make this picture. A browser makes it once, and the server keeps it.

@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { createElement } from 'react';
+import { createElement, createRef } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { BODIES, CHARACTER_TYPES } from '../src/bodies.ts';
 import { EXPRESSIONS, EYES, faceOf } from '../src/face.ts';
-import { Character, skinNames } from '../src/index.ts';
+import { Character, skinNames, type CharacterConfig } from '../src/index.ts';
 import { meshOf } from '../src/mesher.ts';
 import { atRest, between, LASTS, MOTIONS, poseAt, REST, settled } from '../src/motion.ts';
 import { ANCHORS } from '../src/skin.ts';
@@ -101,6 +101,12 @@ test('renders on a server, named only when it has a label', () => {
   const plain = renderToStaticMarkup(createElement(Character, { type: 'computer', size: 40 }));
   assert.match(plain, /^<canvas style="width:40px;height:40px" aria-hidden="true">/);
   assert.match(renderToStaticMarkup(createElement(Character, { type: 'camera', label: 'Ada' })), /role="img" aria-label="Ada"/);
+});
+
+test('a character that was saved draws again, and hands out its canvas', () => {
+  const saved: CharacterConfig = JSON.parse(JSON.stringify({ type: 'camera', color: '#f0574c', eyes: 'owl' } satisfies CharacterConfig));
+  const canvas = createRef<HTMLCanvasElement>();
+  assert.match(renderToStaticMarkup(createElement(Character, { ...saved, ref: canvas, size: 40 })), /^<canvas style="width:40px;height:40px"/);
 });
 
 test('the element can be imported where there is no page', async () => {

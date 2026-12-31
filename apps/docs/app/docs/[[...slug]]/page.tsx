@@ -4,6 +4,7 @@ import {
   DocsDescription,
   DocsPage,
   DocsTitle,
+  EditOnGitHub,
   MarkdownCopyButton,
   ViewOptionsPopover,
 } from 'fumadocs-ui/layouts/docs/page';
@@ -11,7 +12,7 @@ import { notFound } from 'next/navigation';
 import { getMDXComponents } from '@/components/mdx';
 import type { Metadata } from 'next';
 import { createRelativeLink } from 'fumadocs-ui/mdx';
-import { getPageImageUrl } from '@/lib/shared';
+import { contentPath, getPageImageUrl, repoUrl } from '@/lib/shared';
 
 /** The sidebar label above a page, or the name of its package. */
 function sectionOf(url: string) {
@@ -32,6 +33,7 @@ export default async function Page(props: PageProps<'/docs/[[...slug]]'>) {
 
   const { body: MDX, toc } = await page.data.load();
   const markdownUrl = `${page.url}.md`;
+  const file = `main/${contentPath}/${page.path}`;
 
   return (
     <DocsPage toc={toc} full={page.data.full}>
@@ -43,7 +45,7 @@ export default async function Page(props: PageProps<'/docs/[[...slug]]'>) {
       <DocsDescription className="mb-0 text-[17px] leading-relaxed text-ink/62">{page.data.description}</DocsDescription>
       <div className="flex flex-row gap-2 items-center pb-4">
         <MarkdownCopyButton markdownUrl={markdownUrl} />
-        <ViewOptionsPopover markdownUrl={markdownUrl} />
+        <ViewOptionsPopover markdownUrl={markdownUrl} githubUrl={`${repoUrl}/blob/${file}`} />
       </div>
       <DocsBody>
         <MDX
@@ -52,6 +54,7 @@ export default async function Page(props: PageProps<'/docs/[[...slug]]'>) {
           })}
         />
       </DocsBody>
+      <EditOnGitHub href={`${repoUrl}/edit/${file}`} className="w-fit" />
     </DocsPage>
   );
 }
