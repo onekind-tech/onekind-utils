@@ -300,7 +300,9 @@ function createStage(): Stage | null {
     wake,
     still: () => calm.matches,
     skin: (name) => usable(renderer.getContext() as WebGL2RenderingContext, name),
-    prepare: (model) => renderer.compileAsync(model.root, camera, scene),
+    // Not every graphics card can say when a shader is ready, and three.js warns when asked to wait for one that
+    // cannot. The shader is then made when the character is first drawn.
+    prepare: (model) => (renderer.extensions.has('KHR_parallel_shader_compile') ? renderer.compileAsync(model.root, camera, scene) : Promise.resolve()),
     empty: () => !actors.size,
     add: (actor) => {
       actors.add(actor);

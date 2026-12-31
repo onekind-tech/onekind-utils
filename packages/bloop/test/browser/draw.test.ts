@@ -100,7 +100,9 @@ async function open() {
   const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
   const complaints: string[] = [];
   page.on('console', (message) => {
-    if (message.type() === 'error' || message.type() === 'warning') complaints.push(message.text().slice(0, 400));
+    // Without a graphics card, Chrome remarks on how slow reading a picture back is. That is no fault of a shader.
+    const remark = message.text().includes('GL Driver Message (OpenGL, Performance');
+    if ((message.type() === 'error' || message.type() === 'warning') && !remark) complaints.push(message.text().slice(0, 400));
   });
   page.on('pageerror', (error) => complaints.push(String(error)));
   return { page, complaints };
