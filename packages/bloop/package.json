@@ -1,6 +1,6 @@
 {
   "name": "@onekind/bloop",
-  "version": "0.0.1",
+  "version": "0.0.2",
   "description": "Animated 3D characters for React and for any page, with configurable colours, materials, faces and text.",
   "keywords": [
     "react",
