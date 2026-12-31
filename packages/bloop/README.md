@@ -17,8 +17,6 @@ Animated 3D characters for React, and for any other page as an HTML element. Cho
 pnpm add @onekind/bloop three
 ```
 
-Needs [three.js](https://threejs.org) 0.180 to 0.188, which does the drawing. The React component needs React 18 or later.
-
 ## Quick start
 
 ```tsx
@@ -28,11 +26,9 @@ import '@onekind/bloop/skins';
 <Character type="computer" color="#438bff" skin="fuzzy" expression="happy" />;
 ```
 
-The second import adds the materials. Without it there is `clay`, and less to download.
-
 ## Without React
 
-One import adds an HTML element with the same options, for Vue, Svelte, Solid, Angular, Astro or no framework. It does not load React:
+The same characters as an HTML element, for Vue, Svelte, Solid, Angular, Astro or no framework:
 
 ```ts
 import '@onekind/bloop/element';
@@ -42,8 +38,6 @@ import '@onekind/bloop/skins';
 ```html
 <bloop-character type="computer" color="#438bff" skin="fuzzy" expression="happy"></bloop-character>
 ```
-
-`textColor` is written `text-color`. What you put inside the element is shown where WebGL is not available.
 
 ## Examples
 
@@ -83,12 +77,42 @@ function Assistant({ busy, failed }: { busy: boolean; failed: boolean }) {
 }
 ```
 
+A cheer for every order. `celebrate` plays once, and a new `replay` plays it again:
+
+```tsx
+<Character type="briefcase" color="#ec6f1f" skin="leather" expression="happy" motion="celebrate" replay={orders.length} />
+```
+
 Text in place of the face, in your colour and font. A printer prints it instead:
 
 ```tsx
 <Character type="phone" color="#ec5f8d" text="3 new" />
 <Character type="computer" color="#3f86ee" text="404" textColor="#ff5d5d" font="Georgia, serif" />
 <Character type="printer" color="#e9d6b8" skin="wood" text="Invoice" motion="working" />
+```
+
+A second colour for lights, pupils, veins and chips:
+
+```tsx
+<Character type="walkie" color="#17b392" accent="#4ff0f0" />
+<Character type="circle" color="#dfe4ea" accent="#6fb2e8" skin="terrazzo" eyes="mono" />
+<Character type="quarter" color="#3f6df0" accent="#d9b27c" skin="marble" eyes="tall" />
+```
+
+A material of your own, from a few numbers and a line of GLSL:
+
+```ts
+import { registerSkin } from '@onekind/bloop';
+
+registerSkin('candy', {
+  roughness: 0.2,
+  clearcoat: 1,
+  color: 'return mix(base, accent, step(0.0, sin((p.x + p.y) * 12.0)));',
+});
+```
+
+```tsx
+<Character type="half" color="#f0574c" accent="#fff4e6" skin="candy" />
 ```
 
 ## More
