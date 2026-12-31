@@ -31,6 +31,23 @@ answers.lang; // 'TypeScript' | 'JavaScript'
 
 [Overview](packages/prompts) · [Documentation](https://docs.onekind.tech/docs/prompts)
 
+### [@onekind/bloop](packages/bloop)
+
+Animated 3D characters for React and for any page, with configurable colours, materials, faces and text.
+
+![Twelve characters in different shapes, colours and materials](apps/bloop/bloop.png)
+
+```tsx
+import { Character } from '@onekind/bloop';
+import '@onekind/bloop/skins';
+
+<Character type="computer" color="#438bff" skin="fuzzy" expression="happy" />
+<Character type="clover" color="#e052ae" skin="knit" eyes="odd" />
+<Character type="walkie" color="#17b392" accent="#4ff0f0" motion="working" />
+```
+
+[Overview](packages/bloop) · [Documentation](https://docs.onekind.tech/docs/bloop)
+
 ## Contributing
 
 Bugs and ideas are welcome in [issues](https://github.com/onekind-tech/onekind-utils/issues). To work on the code, start with the [development guide](DEVELOPMENT.md).

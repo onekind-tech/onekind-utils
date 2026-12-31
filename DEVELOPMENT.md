@@ -29,6 +29,7 @@ Run them from the root. They cover every package that defines the script.
 | `pnpm demo:inputs` | Prompts demo: text, choices, yes/no and password |
 | `pnpm demo:export` | Prompts demo: dates, a spinner and a progress bar |
 | `pnpm demo:setup` | Prompts demo: a longer wizard that branches and works in between |
+| `pnpm demo:bloop` | Bloop demo page: every body, skin and expression |
 
 For one package: `pnpm --filter @onekind/prompts test`.
 
@@ -55,3 +56,4 @@ Root scripts pick it up without further setup.
 ## How each package is built
 
 - [`@onekind/prompts`](packages/prompts/CONTRIBUTING.md)
+- [`@onekind/bloop`](packages/bloop/CONTRIBUTING.md)
