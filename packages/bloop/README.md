@@ -83,12 +83,6 @@ function Assistant({ busy, failed }: { busy: boolean; failed: boolean }) {
 }
 ```
 
-A cheer for every order. `celebrate` plays once, and a new `replay` plays it again:
-
-```tsx
-<Character type="briefcase" color="#ec6f1f" skin="leather" expression="happy" motion="celebrate" replay={orders.length} />
-```
-
 Text in place of the face, in your colour and font. A printer prints it instead:
 
 ```tsx
@@ -97,62 +91,6 @@ Text in place of the face, in your colour and font. A printer prints it instead:
 <Character type="printer" color="#e9d6b8" skin="wood" text="Invoice" motion="working" />
 ```
 
-A second colour for lights, pupils, veins and chips:
-
-```tsx
-<Character type="walkie" color="#17b392" accent="#4ff0f0" />
-<Character type="circle" color="#dfe4ea" accent="#6fb2e8" skin="terrazzo" eyes="mono" />
-<Character type="quarter" color="#3f6df0" accent="#d9b27c" skin="marble" eyes="tall" />
-```
-
-A material of your own, from a few numbers and a line of GLSL:
-
-```ts
-import { registerSkin } from '@onekind/bloop';
-
-registerSkin('candy', {
-  roughness: 0.2,
-  clearcoat: 1,
-  color: 'return mix(base, accent, step(0.0, sin((p.x + p.y) * 12.0)));',
-});
-```
-
-```tsx
-<Character type="half" color="#f0574c" accent="#fff4e6" skin="candy" />
-```
-
-## Props
-
-| Prop | Default | |
-|---|---|---|
-| `type` | required | `circle` `square` `triangle` `quarter` `half` `slant` `plus` `clover` `computer` `phone` `walkie` `briefcase` `printer` `camera` |
-| `color` | `#438bff` | Any CSS hex, rgb, hsl or named colour |
-| `accent` | `#ffe3a3` | Second colour: lights, pupils, veins and chips |
-| `skin` | `clay` | `clay`, and with `@onekind/bloop/skins` also `fuzzy` `velvet` `knit` `leather` `ribbed` `jelly` `metal` `chrome` `glow` `ceramic` `terrazzo` `marble` `stone` `wood` `holographic` |
-| `expression` | `neutral` | `neutral` `happy` `sleepy` `sad` `angry` `surprised` `bored` `wink` |
-| `eyes` | `pip` | `pip` `visor` `tall` `owl` `block` `moon` `mono` `odd` |
-| `motion` | `idle` | `idle` blinks, `working` loops, `celebrate` and `shake` play once, `still` does nothing |
-| `replay` | | Change it to play the motion again from its start |
-| `text` | | Shown in place of the face. A printer prints it instead |
-| `textColor` | | Any CSS colour. Light on a screen and dark elsewhere, unless set |
-| `font` | | A CSS font family, such as `Inter, sans-serif` |
-| `follow` | `false` | Look toward the pointer |
-| `size` | `96` | Width and height in pixels |
-| `label` | | Describes the character to screen readers. Without it, it is decorative |
-| `fallback` | | Shown where WebGL is not available |
-
-`className` and `style` go to the canvas, whose background is transparent.
-
-## Good to know
-
-- With Next.js, import the skins in a client component, so that they reach the browser.
-- The first time a material is used, the graphics card needs a few tenths of a second to get it ready. The page keeps moving meanwhile.
-- A skin that is not there, or whose GLSL does not compile, is drawn as `clay`, with a message in the console.
-- `fuzzy` costs the most to draw, since its fur is many layers.
-- Small characters are drawn with less detail, so a long list of them stays light.
-- With reduced motion turned on, characters hold still and still change expression.
-- `jelly` is glossy and lit from inside, but you cannot see through it.
-
 ## More
 
 - [Characters: bodies, eyes, expressions and colours](https://docs.onekind.tech/docs/bloop/characters)
@@ -160,7 +98,7 @@ registerSkin('candy', {
 - [Motion](https://docs.onekind.tech/docs/bloop/motion)
 - [Text](https://docs.onekind.tech/docs/bloop/text)
 - [Without React](https://docs.onekind.tech/docs/bloop/element)
-- [All props](https://docs.onekind.tech/docs/bloop/props)
+- [All props and their defaults](https://docs.onekind.tech/docs/bloop/props)
 - [Performance](https://docs.onekind.tech/docs/bloop/performance)
 
 ## Licence
