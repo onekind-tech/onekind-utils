@@ -20,7 +20,8 @@
     "demo": "pnpm -s build && pnpm -s --filter @onekind/prompts-demo run create",
     "demo:inputs": "pnpm -s build && pnpm -s --filter @onekind/prompts-demo run inputs",
     "demo:export": "pnpm -s build && pnpm -s --filter @onekind/prompts-demo run export",
-    "demo:setup": "pnpm -s build && pnpm -s --filter @onekind/prompts-demo run setup"
+    "demo:setup": "pnpm -s build && pnpm -s --filter @onekind/prompts-demo run setup",
+    "demo:bloop": "pnpm -s --filter @onekind/bloop run build && pnpm --filter @onekind/bloop-demo run dev"
   },
   "devDependencies": {
     "@types/node": "^22.20.8",
