@@ -40,7 +40,9 @@ The `ref` of `Character` is its canvas:
 import { useRef } from 'react';
 import { Character, type CharacterConfig } from '@onekind/bloop';
 
-function AvatarEditor({ avatar, onSave }: { avatar: CharacterConfig; onSave: (picture: Blob) => void }) {
+type Props = { avatar: CharacterConfig; onSave: (picture: Blob) => void };
+
+function AvatarEditor({ avatar, onSave }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const save = () => canvas.current?.toBlob((picture) => picture && onSave(picture));
 
@@ -56,7 +58,8 @@ function AvatarEditor({ avatar, onSave }: { avatar: CharacterConfig; onSave: (pi
 The element keeps its canvas in its shadow root:
 
 ```ts
-const canvas = document.querySelector('bloop-character')!.shadowRoot!.querySelector('canvas')!;
+const mascot = document.querySelector('bloop-character')!;
+const canvas = mascot.shadowRoot!.querySelector('canvas')!;
 
 canvas.toBlob((picture) => picture && upload(picture));
 ```
