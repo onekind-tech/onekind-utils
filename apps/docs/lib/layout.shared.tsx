@@ -1,4 +1,5 @@
 import type { BaseLayoutProps } from 'fumadocs-ui/layouts/shared';
+import { repoUrl } from './shared';
 
 /** The lockup of onekind.tech, with "/docs" in place of ".tech". */
 function Logo() {
@@ -18,6 +19,7 @@ function Logo() {
 export function baseOptions(): BaseLayoutProps {
   return {
     nav: { title: <Logo />, url: '/docs' },
+    githubUrl: repoUrl,
     themeSwitch: { enabled: false },
   };
 }
