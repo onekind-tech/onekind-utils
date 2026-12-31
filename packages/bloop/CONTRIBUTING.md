@@ -25,6 +25,12 @@ Tests run without a browser. They check that every body is a closed surface, tha
 pnpm --filter @onekind/bloop test
 ```
 
-What is drawn is checked by eye. `pnpm demo:bloop` opens a page with every body, skin and expression.
+A material is shader code in a string, which only a browser can check. One more test draws every material on every body in Chrome, which has to be installed, and fails if a shader does not compile or a picture stays empty:
+
+```sh
+pnpm test:browser
+```
+
+Whether a character looks right is checked by eye. `pnpm demo:bloop` opens a page with every body, skin and expression.
 
 The picture in the README is `/hero.html` of that page.

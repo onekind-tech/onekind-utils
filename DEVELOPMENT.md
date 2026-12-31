@@ -23,6 +23,7 @@ Run them from the root. They cover every package that defines the script.
 | `pnpm build` | Compiles each package to `dist` |
 | `pnpm typecheck` | Checks types, including type-level tests |
 | `pnpm test` | Runs all tests |
+| `pnpm test:browser` | Draws every bloop character in Chrome, which has to be installed |
 | `pnpm docs:dev` | Starts the [documentation site](apps/docs) |
 | `pnpm docs:build` | Builds it, and type-checks its samples |
 | `pnpm demo` | Prompts demo: create an app |
