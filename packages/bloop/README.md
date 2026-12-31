@@ -152,3 +152,17 @@ registerSkin('candy', {
 - Small characters are drawn with less detail, so a long list of them stays light.
 - With reduced motion turned on, characters hold still and still change expression.
 - `jelly` is glossy and lit from inside, but you cannot see through it.
+
+## More
+
+- [Characters: bodies, eyes, expressions and colours](https://docs.onekind.tech/docs/bloop/characters)
+- [Materials, and writing your own](https://docs.onekind.tech/docs/bloop/materials)
+- [Motion](https://docs.onekind.tech/docs/bloop/motion)
+- [Text](https://docs.onekind.tech/docs/bloop/text)
+- [Without React](https://docs.onekind.tech/docs/bloop/element)
+- [All props](https://docs.onekind.tech/docs/bloop/props)
+- [Performance](https://docs.onekind.tech/docs/bloop/performance)
+
+## Licence
+
+[MIT](https://github.com/onekind-tech/onekind-utils/blob/main/LICENSE)
