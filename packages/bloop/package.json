@@ -1,0 +1,75 @@
+{
+  "name": "@onekind/bloop",
+  "version": "0.0.1",
+  "description": "Animated 3D characters for React and for any page, with configurable colours, materials, faces and text.",
+  "keywords": [
+    "react",
+    "web-component",
+    "three",
+    "threejs",
+    "avatar",
+    "character",
+    "mascot",
+    "3d",
+    "animation"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/onekind-tech/onekind-utils.git",
+    "directory": "packages/bloop"
+  },
+  "bugs": "https://github.com/onekind-tech/onekind-utils/issues",
+  "homepage": "https://docs.onekind.tech/docs/bloop",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "sideEffects": [
+    "./dist/skins.js",
+    "./dist/element.js"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./skins": {
+      "types": "./dist/skins.d.ts",
+      "default": "./dist/skins.js"
+    },
+    "./element": {
+      "types": "./dist/element.d.ts",
+      "default": "./dist/element.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "prepack": "pnpm run build",
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p .",
+    "test": "node --import tsx --test test/*.test.ts"
+  },
+  "peerDependencies": {
+    "react": "^18 || ^19",
+    "three": ">=0.180.0 <0.189.0"
+  },
+  "peerDependenciesMeta": {
+    "react": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@types/three": "^0.188.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "three": "^0.188.0"
+  }
+}
